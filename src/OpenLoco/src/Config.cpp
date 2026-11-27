@@ -306,7 +306,7 @@ namespace OpenLoco::Config
         node["usePreferredCurrencyAlways"] = _config.usePreferredCurrencyAlways;
 
         // Display
-        node["scale_factor"] = _config.scaleFactor;
+        node["scale_factor"] = _config.scaleFactorIsAuto ? 0.0f : _config.scaleFactor;
         node["showFPS"] = _config.showFPS;
         node["uncapFPS"] = _config.uncapFPS;
 

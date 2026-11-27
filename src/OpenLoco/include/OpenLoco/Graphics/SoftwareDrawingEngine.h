@@ -69,6 +69,7 @@ namespace OpenLoco::Gfx
         bool setVSync(bool state);
 
     private:
+        bool renderToWindow(SDL_Texture* texture);
         void renderDirtyRegions();
 
         // Initialize top to bottom, destroy bottom to top

@@ -33,6 +33,9 @@ namespace OpenLoco::Input::Touch
     // Once per input poll: long-press timer and soft keyboard visibility.
     void update();
 
+    // While pinching: how much to scale the last frame and around which point (render-area pixels).
+    bool getPinchPreview(float& scale, float& pivotX, float& pivotY);
+
     // Draws the long-press indicator on top of the frame.
     void drawOverlay(Gfx::DrawingContext& drawingCtx);
 }

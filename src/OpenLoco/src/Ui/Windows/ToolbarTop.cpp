@@ -1614,11 +1614,13 @@ namespace OpenLoco::Ui::Windows::ToolbarTop
         auto totalWidth = numVisibleWidgets * 30 + (3 * 11);
 
         // Left-hand side
-        int32_t x = std::max(0, (Ui::width() - totalWidth) / 2);
-        if (self.x != x)
+        const auto insets = Ui::getSafeInsets();
+        int32_t x = std::max(insets.left, (Ui::width() - totalWidth) / 2);
+        if (self.x != x || self.y != insets.top)
         {
             self.invalidate();
             self.x = x;
+            self.y = insets.top;
             self.width = totalWidth;
             self.invalidate();
         }
@@ -1637,13 +1639,16 @@ namespace OpenLoco::Ui::Windows::ToolbarTop
 
     static void justifyToolbar(Window& self)
     {
-        // Left-hand side
+        // Left-hand side (inset from rounded screen corners where needed)
+        const auto insets = Ui::getSafeInsets();
+        const int32_t width = Ui::width() - insets.left - insets.right;
         int32_t x = 0;
-        if (self.x != x)
+        if (self.x != insets.left || self.y != insets.top || self.width != width)
         {
             self.invalidate();
-            self.width = Ui::width();
-            self.x = x;
+            self.width = width;
+            self.x = insets.left;
+            self.y = insets.top;
             self.invalidate();
         }
 
@@ -1652,7 +1657,7 @@ namespace OpenLoco::Ui::Windows::ToolbarTop
         x = leftAlignButtons(self, x, { widx::zoom_menu, widx::rotate_menu, widx::view_menu });
 
         // Right-hand side
-        x = std::max(640, Ui::width()) - 1;
+        x = std::max(640, width) - 1;
         x = rightAlignButtons(self, x, { widx::towns_menu, widx::stations_menu, widx::vehicles_menu });
         x -= 11;
         x = rightAlignButtons(self, x, { widx::build_vehicles_menu, widx::port_menu, widx::road_menu, widx::railroad_menu, widx::terraform_menu });

@@ -128,6 +128,36 @@ namespace OpenLoco::Ui
     void windowPositionChanged(int32_t x, int32_t y);
     void windowSizeChanged(int32_t width, int32_t height);
 
+    // The part of the OS window the game is drawn into, in window pixels (currently always the
+    // whole window).
+    struct RenderArea
+    {
+        int32_t x;
+        int32_t y;
+        int32_t width;
+        int32_t height;
+    };
+    RenderArea getRenderArea();
+
+    // Margins (in UI pixels) that windows docked to the screen edges should keep clear of, e.g. a
+    // phone's rounded corners. All zero on desktop.
+    struct SafeInsets
+    {
+        int32_t left;
+        int32_t top;
+        int32_t right;
+        int32_t bottom;
+    };
+    SafeInsets getSafeInsets();
+
+#ifdef __ANDROID__
+    // Called from the Android UI thread with the screen edges that UI windows should keep clear of
+    // (rounded corners). The map itself is still drawn full screen.
+    void setSafeInsets(int32_t left, int32_t top, int32_t right, int32_t bottom);
+    // Applies insets received since the last call (game thread).
+    void applyPendingSafeInsets();
+#endif
+
 #if !(defined(__APPLE__) && defined(__MACH__))
     void toggleFullscreenDesktop();
 #endif

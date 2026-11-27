@@ -180,8 +180,9 @@ namespace OpenLoco::Input
                 case SDL_EVENT_MOUSE_MOTION:
                 {
                     auto scaleFactor = Config::get().scaleFactor;
-                    auto x = static_cast<int32_t>(e.motion.x / scaleFactor);
-                    auto y = static_cast<int32_t>(e.motion.y / scaleFactor);
+                    const auto area = Ui::getRenderArea();
+                    auto x = static_cast<int32_t>((e.motion.x - area.x) / scaleFactor);
+                    auto y = static_cast<int32_t>((e.motion.y - area.y) / scaleFactor);
                     auto xrel = static_cast<int32_t>(e.motion.xrel / scaleFactor);
                     auto yrel = static_cast<int32_t>(e.motion.yrel / scaleFactor);
                     moveMouse(x, y, xrel, yrel);
@@ -193,8 +194,9 @@ namespace OpenLoco::Input
                 case SDL_EVENT_MOUSE_BUTTON_DOWN:
                 {
                     auto scaleFactor = Config::get().scaleFactor;
-                    const auto x = static_cast<int32_t>(e.button.x / scaleFactor);
-                    const auto y = static_cast<int32_t>(e.button.y / scaleFactor);
+                    const auto area = Ui::getRenderArea();
+                    const auto x = static_cast<int32_t>((e.button.x - area.x) / scaleFactor);
+                    const auto y = static_cast<int32_t>((e.button.y - area.y) / scaleFactor);
                     setPendingMouseInputUpdate();
                     switch (e.button.button)
                     {
@@ -211,8 +213,9 @@ namespace OpenLoco::Input
                 case SDL_EVENT_MOUSE_BUTTON_UP:
                 {
                     auto scaleFactor = Config::get().scaleFactor;
-                    const auto x = static_cast<int32_t>(e.button.x / scaleFactor);
-                    const auto y = static_cast<int32_t>(e.button.y / scaleFactor);
+                    const auto area = Ui::getRenderArea();
+                    const auto x = static_cast<int32_t>((e.button.x - area.x) / scaleFactor);
+                    const auto y = static_cast<int32_t>((e.button.y - area.y) / scaleFactor);
                     setPendingMouseInputUpdate();
                     switch (e.button.button)
                     {
@@ -257,6 +260,9 @@ namespace OpenLoco::Input
         }
 
         Touch::update();
+#ifdef __ANDROID__
+        Ui::applyPendingSafeInsets();
+#endif
         readKeyboardState();
         return true;
     }

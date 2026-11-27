@@ -338,6 +338,16 @@ namespace OpenLoco
 }
 
 #ifdef __ANDROID__
+    #include <OpenLoco/Ui.h>
+    #include <jni.h>
+
+// Called by io.openloco.android.OpenLocoActivity with the screen's unusable edges.
+extern "C" JNIEXPORT void JNICALL Java_io_openloco_android_OpenLocoActivity_nativeSetSafeInsets(
+    JNIEnv*, jclass, jint left, jint top, jint right, jint bottom)
+{
+    OpenLoco::Ui::setSafeInsets(left, top, right, bottom);
+}
+
 // On Android there is no process entry point of our own: SDLActivity loads libmain.so
 // and calls SDL_main on its SDL thread.
 extern "C" SDL_DECLSPEC int SDLCALL SDL_main(int argc, char* argv[])

@@ -14,6 +14,8 @@
 #include "Ui/Widget.h"
 #include "Ui/WindowManager.h"
 #include "Viewport.hpp"
+#include "World/StationManager.h"
+#include "World/TownManager.h"
 
 #include <SDL3/SDL_haptic.h>
 #include <SDL3/SDL_hints.h>
@@ -35,7 +37,10 @@ namespace OpenLoco::Input::Touch
     static constexpr uint64_t kIndicatorFlashMs = 250;
     static constexpr uint64_t kTwoFingerTapMaxMs = 300;
     static constexpr float kTouchSlopDp = 10.0f;
-    static constexpr float kPinchStep = 1.35f; // distance ratio per zoom level
+    static constexpr float kPinchSnap = 1.41f;      // on release, snap to the next zoom level beyond this ratio
+    static constexpr float kPinchOverscroll = 1.15f; // visual stretch allowed at the min/max zoom level
+    static constexpr int32_t kTouchTargetExpand = 12; // logical px: taps this close to a button hit it
+    static constexpr int32_t kCaptionTargetExpand = 8; // ...a bit less from a title bar (used for dragging)
 
     enum class Mode
     {
@@ -76,6 +81,11 @@ namespace OpenLoco::Input::Touch
     static float _lastCentroidX = 0;
     static float _lastCentroidY = 0;
     static float _zoomBaseDistance = 0;
+    static float _pinchScale = 1.0f;
+    static float _pinchPivotX = 0;
+    static float _pinchPivotY = 0;
+    static int32_t _uiOffsetX = 0; // logical offset applied to a widget press that was snapped to a nearby button
+    static int32_t _uiOffsetY = 0;
     static bool _twoFingerMoved = false;
     static float _slopPx = 20.0f;
 
@@ -141,8 +151,9 @@ namespace OpenLoco::Input::Touch
                 _slopPx = kTouchSlopDp * density;
             }
         }
-        px = nx * w;
-        py = ny * h;
+        const auto area = Ui::getRenderArea();
+        px = nx * w - area.x;
+        py = ny * h - area.y;
     }
 
     static void moveCursor(float px, float py)
@@ -166,6 +177,16 @@ namespace OpenLoco::Input::Touch
         {
             Input::setRightMouseButtonDown(false);
         }
+    }
+
+    // Left button for a widget press, with the snap-to-button offset applied.
+    static void uiButton(float px, float py, uint32_t button)
+    {
+        const auto p = toLogical(px, py);
+        const Ui::Point target{ p.x + _uiOffsetX, p.y + _uiOffsetY };
+        Input::moveMouse(target.x, target.y, 0, 0);
+        Input::setPendingMouseInputUpdate();
+        Input::enqueueMouseButton({ target, button });
     }
 
     static void hapticTick()
@@ -257,19 +278,50 @@ namespace OpenLoco::Input::Touch
         WindowManager::wheelInput(-amount);
     }
 
-    static void zoomAt(float px, float py, int direction)
+    static Ui::Window* mainWindowWithViewport()
     {
         if (SceneManager::isTitleMode())
+        {
+            return nullptr;
+        }
+        auto* main = WindowManager::getMainWindow();
+        if (main == nullptr || main->viewports[0] == nullptr)
+        {
+            return nullptr;
+        }
+        return main;
+    }
+
+    static bool canZoom(int direction)
+    {
+        auto* main = mainWindowWithViewport();
+        if (main == nullptr)
+        {
+            return false;
+        }
+        const auto level = static_cast<int8_t>(main->viewports[0]->zoom);
+        return direction < 0 ? level > ZoomLevel::min : level < ZoomLevel::max;
+    }
+
+    // direction < 0: zoom in, > 0: zoom out; towards the given point (render-area pixels).
+    static void zoomAt(float px, float py, int direction)
+    {
+        auto* main = mainWindowWithViewport();
+        if (main == nullptr)
         {
             return;
         }
         moveCursor(px, py);
-        auto* w = WindowManager::findAt(toLogical(px, py));
-        if (w != nullptr && w->type == WindowType::main)
+        if (direction < 0)
         {
-            // wheelInput: positive = zoom out, negative = zoom in.
-            WindowManager::wheelInput(direction);
+            main->viewportZoomIn(true);
         }
+        else
+        {
+            main->viewportZoomOut(true);
+        }
+        TownManager::updateLabels();
+        StationManager::updateLabels();
     }
 
     static float distance(const Finger& a, const Finger& b)
@@ -284,9 +336,72 @@ namespace OpenLoco::Input::Touch
         _downTicks = SDL_GetTicks();
         _lastCentroidX = (_f1.x + _f2.x) / 2;
         _lastCentroidY = (_f1.y + _f2.y) / 2;
+        _startX = _lastCentroidX;
+        _startY = _lastCentroidY;
         _zoomBaseDistance = std::max(1.0f, distance(_f1, _f2));
+        _pinchScale = 1.0f;
+        _pinchPivotX = _lastCentroidX;
+        _pinchPivotY = _lastCentroidY;
         _panRemainderX = 0;
         _panRemainderY = 0;
+    }
+
+    static bool isInteractive(WidgetType type)
+    {
+        switch (type)
+        {
+            // (wt_3 is mostly used for plain panels, so it doesn't count.)
+            case WidgetType::slider:
+            case WidgetType::wt_6:
+            case WidgetType::tab:
+            case WidgetType::buttonWithImage:
+            case WidgetType::buttonWithAlternateImage:
+            case WidgetType::buttonWithColour:
+            case WidgetType::button:
+            case WidgetType::buttonTableHeader:
+            case WidgetType::textbox:
+            case WidgetType::combobox:
+            case WidgetType::checkbox:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    // Many of the game's buttons (e.g. a window's close box) are only ~10 px. If a touch lands on a
+    // non-interactive part of a window, snap it to the nearest button within a few pixels.
+    static Ui::Point findTouchTarget(Ui::Window& w, Ui::Point p)
+    {
+        const auto hit = w.findWidgetAt(p.x, p.y);
+        if (hit != kWidgetIndexNull && isInteractive(w.widgets[hit].type))
+        {
+            return p;
+        }
+        const int32_t maxDistance = (hit != kWidgetIndexNull && w.widgets[hit].type == WidgetType::caption) ? kCaptionTargetExpand : kTouchTargetExpand;
+
+        int32_t bestDistance = maxDistance + 1;
+        Ui::Point best = p;
+        for (WidgetIndex_t i = 0; i < static_cast<WidgetIndex_t>(w.widgets.size()); i++)
+        {
+            const auto& widget = w.widgets[i];
+            if (!isInteractive(widget.type) || w.isDisabled(i) || widget.hidden)
+            {
+                continue;
+            }
+            const int32_t left = w.x + widget.left;
+            const int32_t right = w.x + widget.right;
+            const int32_t top = w.y + widget.top;
+            const int32_t bottom = w.y + widget.bottom;
+            const int32_t dx = p.x < left ? left - p.x : (p.x > right ? p.x - right : 0);
+            const int32_t dy = p.y < top ? top - p.y : (p.y > bottom ? p.y - bottom : 0);
+            const int32_t d = std::max(dx, dy);
+            if (d < bestDistance)
+            {
+                bestDistance = d;
+                best = { std::clamp(p.x, left + 1, right - 1), std::clamp(p.y, top + 1, bottom - 1) };
+            }
+        }
+        return best;
     }
 
     static void onFingerDown(const SDL_TouchFingerEvent& e)
@@ -369,7 +484,10 @@ namespace OpenLoco::Input::Touch
 
         // Buttons, window title bars, scrollbar thumbs, ...: behave like the left mouse button.
         _mode = Mode::uiPress;
-        mouseButton(px, py, 1);
+        const auto target = findTouchTarget(*w, logical);
+        _uiOffsetX = target.x - logical.x;
+        _uiOffsetY = target.y - logical.y;
+        uiButton(px, py, 1);
     }
 
     static void onFingerMotion(const SDL_TouchFingerEvent& e)
@@ -397,26 +515,52 @@ namespace OpenLoco::Input::Touch
 
             const float cx = (_f1.x + _f2.x) / 2;
             const float cy = (_f1.y + _f2.y) / 2;
-            if (std::hypot(cx - _lastCentroidX, cy - _lastCentroidY) > 0.0f)
+
+            // Pan so the map stays under the fingers (the preview is scaled by _pinchScale).
+            const float pdx = cx - _lastCentroidX;
+            const float pdy = cy - _lastCentroidY;
+            if (pdx != 0.0f || pdy != 0.0f)
             {
-                panMainView(cx - _lastCentroidX, cy - _lastCentroidY);
+                panMainView(pdx / _pinchScale, pdy / _pinchScale);
             }
             _lastCentroidX = cx;
             _lastCentroidY = cy;
+            if (std::hypot(cx - _startX, cy - _startY) > _slopPx)
+            {
+                _twoFingerMoved = true;
+            }
 
+            // Smooth pinch: the frame is scaled by the finger distance ratio; the game's (power of
+            // two) zoom level changes whenever that ratio passes 2x or 0.5x.
             const float dist = std::max(1.0f, distance(_f1, _f2));
-            if (dist > _zoomBaseDistance * kPinchStep)
+            float scale = dist / _zoomBaseDistance;
+            while (scale >= 2.0f && canZoom(-1))
             {
                 zoomAt(cx, cy, -1);
-                _zoomBaseDistance = dist;
-                _twoFingerMoved = true;
+                _zoomBaseDistance *= 2.0f;
+                scale /= 2.0f;
             }
-            else if (dist < _zoomBaseDistance / kPinchStep)
+            while (scale <= 0.5f && canZoom(1))
             {
                 zoomAt(cx, cy, 1);
-                _zoomBaseDistance = dist;
+                _zoomBaseDistance /= 2.0f;
+                scale *= 2.0f;
+            }
+            if (!canZoom(-1))
+            {
+                scale = std::min(scale, kPinchOverscroll);
+            }
+            if (!canZoom(1))
+            {
+                scale = std::max(scale, 1.0f / kPinchOverscroll);
+            }
+            if (std::abs(scale - 1.0f) > 0.05f)
+            {
                 _twoFingerMoved = true;
             }
+            _pinchScale = scale;
+            _pinchPivotX = cx;
+            _pinchPivotY = cy;
             return;
         }
 
@@ -468,6 +612,18 @@ namespace OpenLoco::Input::Touch
                 break;
 
             case Mode::uiPress:
+            {
+                // Keep a snapped press on its button until the finger clearly moves away.
+                if (std::hypot(px - _startX, py - _startY) > _slopPx)
+                {
+                    _uiOffsetX = 0;
+                    _uiOffsetY = 0;
+                }
+                const auto p = toLogical(px, py);
+                const auto last = toLogical(lastX, lastY);
+                Input::moveMouse(p.x + _uiOffsetX, p.y + _uiOffsetY, p.x - last.x, p.y - last.y);
+                break;
+            }
             case Mode::toolDrag:
             {
                 const auto p = toLogical(px, py);
@@ -492,15 +648,23 @@ namespace OpenLoco::Input::Touch
             {
                 return;
             }
-            const bool isTap = !_twoFingerMoved
-                && SDL_GetTicks() - _downTicks < kTwoFingerTapMaxMs
-                && std::hypot(_f1.x - _startX, _f1.y - _startY) < _slopPx;
+            const bool isTap = !_twoFingerMoved && SDL_GetTicks() - _downTicks < kTwoFingerTapMaxMs;
             if (isTap)
             {
                 // Two-finger tap = right click (where the first finger was).
                 mouseButton(_f1.x, _f1.y, 2);
                 mouseButton(_f1.x, _f1.y, 4);
             }
+            // Settle on the nearest zoom level.
+            if (_pinchScale >= kPinchSnap && canZoom(-1))
+            {
+                zoomAt(_pinchPivotX, _pinchPivotY, -1);
+            }
+            else if (_pinchScale <= 1.0f / kPinchSnap && canZoom(1))
+            {
+                zoomAt(_pinchPivotX, _pinchPivotY, 1);
+            }
+            _pinchScale = 1.0f;
             _mode = Mode::twoFingerEnd;
             return;
         }
@@ -526,6 +690,11 @@ namespace OpenLoco::Input::Touch
                 break;
 
             case Mode::uiPress:
+                uiButton(px, py, 3);
+                _uiOffsetX = 0;
+                _uiOffsetY = 0;
+                break;
+
             case Mode::toolDrag:
                 mouseButton(px, py, 3);
                 break;
@@ -796,6 +965,18 @@ namespace OpenLoco::Input::Touch
                 _indicatorFlashStart = 0;
             }
         }
+    }
+
+    bool getPinchPreview(float& scale, float& pivotX, float& pivotY)
+    {
+        if (!isEnabled() || _mode != Mode::twoFinger || std::abs(_pinchScale - 1.0f) < 0.005f)
+        {
+            return false;
+        }
+        scale = _pinchScale;
+        pivotX = _pinchPivotX;
+        pivotY = _pinchPivotY;
+        return true;
     }
 
     static void drawRing(Gfx::DrawingContext& ctx, Ui::Point c, int32_t r, int32_t thickness, PaletteIndex_t colour)

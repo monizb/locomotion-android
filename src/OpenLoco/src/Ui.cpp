@@ -48,6 +48,7 @@
 #include <SDL3/SDL_video.h>
 #include <Ui/Widget.h>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <string>
@@ -203,6 +204,63 @@ namespace OpenLoco::Ui
         return _window != nullptr;
     }
 
+    static RenderArea _renderArea{ 0, 0, 0, 0 };
+
+#ifdef __ANDROID__
+    static std::atomic<int32_t> _insetLeft{ 0 };
+    static std::atomic<int32_t> _insetTop{ 0 };
+    static std::atomic<int32_t> _insetRight{ 0 };
+    static std::atomic<int32_t> _insetBottom{ 0 };
+    static std::atomic<bool> _insetsChanged{ false };
+
+    void setSafeInsets(int32_t left, int32_t top, int32_t right, int32_t bottom)
+    {
+        _insetLeft = std::max(0, left);
+        _insetTop = std::max(0, top);
+        _insetRight = std::max(0, right);
+        _insetBottom = std::max(0, bottom);
+        _insetsChanged = true;
+    }
+
+    // Smallest logical height that fits every fixed-size window (scenario select is 412 tall).
+    static constexpr float kMinLogicalHeight = 412.0f;
+
+    static float computeAutoScale(int32_t areaHeight)
+    {
+        const float density = std::max(1.0f, SDL_GetWindowDisplayScale(_window));
+        const float byHeight = std::floor(static_cast<float>(areaHeight) / kMinLogicalHeight / ScaleFactor::step) * ScaleFactor::step;
+        const float byDensity = std::floor(density / ScaleFactor::step) * ScaleFactor::step;
+        return std::clamp(std::min(byHeight, byDensity), ScaleFactor::min, ScaleFactor::max);
+    }
+#endif
+
+    static void updateRenderArea(int32_t pixelWidth, int32_t pixelHeight)
+    {
+        // The game always draws edge to edge; on Android the insets only move the fixed UI windows
+        // (see keepFixedWindowsInSafeArea).
+        _renderArea = { 0, 0, pixelWidth, pixelHeight };
+    }
+
+    RenderArea getRenderArea()
+    {
+        return _renderArea;
+    }
+
+    SafeInsets getSafeInsets()
+    {
+#ifdef __ANDROID__
+        const auto scale = Config::get().scaleFactor;
+        if (scale <= 0.0f)
+        {
+            return { 0, 0, 0, 0 };
+        }
+        const auto toUi = [scale](int32_t px) { return static_cast<int32_t>(std::ceil(px / scale)); };
+        return { toUi(_insetLeft), toUi(_insetTop), toUi(_insetRight), toUi(_insetBottom) };
+#else
+        return { 0, 0, 0, 0 };
+#endif
+    }
+
     static SDL_PropertiesID getWindowProps(const Config::Display& cfg)
     {
         SDL_PropertiesID props = SDL_CreateProperties();
@@ -298,15 +356,14 @@ namespace OpenLoco::Ui
             }
         }
 
-        // Pick a UI scale for touch on first run (scale_factor not in the config yet): as large as
-        // the display density suggests, while keeping at least 480 logical pixels of height.
-        if (auto& config = Config::get(); config.scaleFactor <= 0.0f)
+        // Pick a UI scale for touch while the config says "auto" (scale_factor 0): as large as the
+        // display density suggests, while every window still fits in the usable height.
+        updateRenderArea(static_cast<int32_t>(width), static_cast<int32_t>(height));
+        if (auto& config = Config::get(); config.scaleFactor <= 0.0f || config.scaleFactorIsAuto)
         {
-            const float density = std::max(1.0f, SDL_GetWindowDisplayScale(_window));
-            const float byHeight = std::floor(static_cast<float>(height) / 480.0f / ScaleFactor::step) * ScaleFactor::step;
-            const float byDensity = std::floor(density / ScaleFactor::step) * ScaleFactor::step;
-            config.scaleFactor = std::clamp(std::min(byHeight, byDensity), ScaleFactor::min, ScaleFactor::max);
-            Logging::info("UI scale set to {} (display {}x{}, density {})", config.scaleFactor, width, height, density);
+            config.scaleFactorIsAuto = true;
+            config.scaleFactor = computeAutoScale(_renderArea.height);
+            Logging::info("UI scale set to {} (display {}x{}, usable height {})", config.scaleFactor, width, height, _renderArea.height);
         }
 #endif
         if (cfg.mode == Config::ScreenMode::window)
@@ -318,7 +375,8 @@ namespace OpenLoco::Ui
         auto& drawingEngine = Gfx::getDrawingEngine();
         drawingEngine.initialize(_window);
         drawingEngine.setVSync(cfg.vsync);
-        drawingEngine.resize(width, height);
+        updateRenderArea(static_cast<int32_t>(width), static_cast<int32_t>(height));
+        drawingEngine.resize(_renderArea.width, _renderArea.height);
 
         // SDL2 always activated text input by default on desktop platforms, SDL3 does not.
         // TODO: Do this properly and activate/deactivate depending on textbox focus, we should also
@@ -495,7 +553,7 @@ namespace OpenLoco::Ui
 
         float x = 0, y = 0;
         SDL_GetMouseState(&x, &y);
-        return { static_cast<int32_t>(x), static_cast<int32_t>(y) };
+        return { static_cast<int32_t>(x) - _renderArea.x, static_cast<int32_t>(y) - _renderArea.y };
     }
 
     // 0x00407FEE
@@ -515,7 +573,7 @@ namespace OpenLoco::Ui
             Input::moveMouse(static_cast<int32_t>(x / scale), static_cast<int32_t>(y / scale), 0, 0);
             return;
         }
-        SDL_WarpMouseInWindow(_window, x, y);
+        SDL_WarpMouseInWindow(_window, static_cast<float>(x + _renderArea.x), static_cast<float>(y + _renderArea.y));
     }
 
     void hideCursor()
@@ -565,8 +623,9 @@ namespace OpenLoco::Ui
             pixelHeight = height;
         }
 
+        updateRenderArea(pixelWidth, pixelHeight);
         auto& drawingEngine = Gfx::getDrawingEngine();
-        drawingEngine.resize(pixelWidth, pixelHeight);
+        drawingEngine.resize(_renderArea.width, _renderArea.height);
 
         Gui::resize();
         Gfx::invalidateScreen();
@@ -602,12 +661,83 @@ namespace OpenLoco::Ui
         windowSizeChanged(width, height);
     }
 
+#ifdef __ANDROID__
+    void applyPendingSafeInsets()
+    {
+        if (_window == nullptr || !_insetsChanged.exchange(false))
+        {
+            return;
+        }
+        int width = 0;
+        int height = 0;
+        SDL_GetWindowSizeInPixels(_window, &width, &height);
+        updateRenderArea(width, height);
+        Logging::info("UI insets: left {}, top {}, right {}, bottom {} (screen {}x{})", _insetLeft.load(), _insetTop.load(), _insetRight.load(), _insetBottom.load(), width, height);
+
+        auto& config = Config::get();
+        if (config.scaleFactorIsAuto)
+        {
+            const auto scale = computeAutoScale(_renderArea.height);
+            if (scale != config.scaleFactor)
+            {
+                Logging::info("UI scale set to {} (usable height {})", scale, _renderArea.height);
+                config.scaleFactor = scale;
+            }
+        }
+        triggerResize();
+    }
+#endif
+
+#ifdef __ANDROID__
+    // Moves the windows that are docked to the screen edges (toolbars, status panels, title screen
+    // buttons) inside the area not cut off by rounded screen corners. The map stays full screen.
+    static void keepFixedWindowsInSafeArea()
+    {
+        const auto insets = getSafeInsets();
+        const int32_t left = insets.left;
+        const int32_t top = insets.top;
+        const int32_t right = insets.right;
+        const int32_t bottom = insets.bottom;
+        if (left == 0 && top == 0 && right == 0 && bottom == 0)
+        {
+            return;
+        }
+        const int32_t screenWidth = Ui::width();
+        const int32_t screenHeight = Ui::height();
+
+        // (The top toolbar lays itself out within the insets, see ToolbarTop.)
+        for (auto type : { WindowType::companyInfoPanel, WindowType::timePanel, WindowType::editorStepController,
+                           WindowType::editorStatusLine, WindowType::titleMenu, WindowType::titleExit,
+                           WindowType::title_logo, WindowType::titleOptions, WindowType::openLocoVersion })
+        {
+            for (size_t i = 0; i < WindowManager::count(); i++)
+            {
+                auto* w = WindowManager::get(i);
+                if (w == nullptr || w->type != type)
+                {
+                    continue;
+                }
+                const int32_t x = std::clamp<int32_t>(w->x, left, std::max(left, screenWidth - right - w->width));
+                const int32_t y = std::clamp<int32_t>(w->y, top, std::max(top, screenHeight - bottom - w->height));
+                w->move(static_cast<int16_t>(x - w->x), static_cast<int16_t>(y - w->y));
+            }
+        }
+    }
+#endif
+
     void render()
     {
         if (_window == nullptr)
         {
             return;
         }
+
+#ifdef __ANDROID__
+        if (Ui::isInitialized())
+        {
+            keepFixedWindowsInSafeArea();
+        }
+#endif
 
         auto& drawingEngine = Gfx::getDrawingEngine();
 
@@ -1122,6 +1252,7 @@ namespace OpenLoco::Ui
 
     void adjustWindowScale(float adjust_by)
     {
+        Config::get().scaleFactorIsAuto = false;
         auto& config = Config::get();
         float newScaleFactor = std::clamp(config.scaleFactor + adjust_by, ScaleFactor::min, ScaleFactor::max);
         if (config.scaleFactor == newScaleFactor)

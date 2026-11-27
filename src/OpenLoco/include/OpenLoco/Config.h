@@ -163,6 +163,7 @@ namespace OpenLoco::Config
 #else
         float scaleFactor = 1.0f;
 #endif
+        bool scaleFactorIsAuto = false; // runtime only: scaleFactor was chosen automatically; saved as 0
         bool showFPS = false;
         bool uncapFPS = false;
 

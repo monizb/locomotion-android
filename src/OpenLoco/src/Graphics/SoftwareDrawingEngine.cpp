@@ -171,7 +171,10 @@ namespace OpenLoco::Gfx
         {
             const auto scale = std::ceil(scaleFactor);
 
-            _scaledScreenTexture = SDL_CreateTexture(_renderer, outputFormat, SDL_TEXTUREACCESS_TARGET, width * scale, height * scale);
+            // Integer upscale of the game-resolution screen (then filtered down to the window).
+            // Sized from the scaled (game) resolution: sizing it from the window size made it
+            // scale^2 times larger than needed.
+            _scaledScreenTexture = SDL_CreateTexture(_renderer, outputFormat, SDL_TEXTUREACCESS_TARGET, scaledWidth * scale, scaledHeight * scale);
             if (_scaledScreenTexture == nullptr)
             {
                 Logging::error("SDL_CreateTexture (_scaledScreenTexture) failed: {}", SDL_GetError());
@@ -326,6 +329,72 @@ namespace OpenLoco::Gfx
         _ctx.popRenderTarget();
     }
 
+    // Draws the finished frame into the window's render area. During a touch pinch the map is
+    // shown scaled around the fingers, with every UI window drawn on top unscaled.
+    bool SoftwareDrawingEngine::renderToWindow(SDL_Texture* texture)
+    {
+        const auto area = Ui::getRenderArea();
+        const SDL_FRect dest{ static_cast<float>(area.x), static_cast<float>(area.y), static_cast<float>(area.width), static_cast<float>(area.height) };
+
+        if (area.x != 0 || area.y != 0)
+        {
+            SDL_SetRenderDrawColor(_renderer, 0, 0, 0, 255);
+            SDL_RenderClear(_renderer);
+        }
+
+        float pinchScale = 1.0f;
+        float pivotX = 0.0f;
+        float pivotY = 0.0f;
+        if (!Input::Touch::getPinchPreview(pinchScale, pivotX, pivotY))
+        {
+            if (!SDL_RenderTexture(_renderer, texture, nullptr, &dest))
+            {
+                Logging::error("SDL_RenderTexture failed: {}", SDL_GetError());
+                return false;
+            }
+            return true;
+        }
+
+        const SDL_Rect clip{ area.x, area.y, area.width, area.height };
+        SDL_SetRenderClipRect(_renderer, &clip);
+        SDL_SetRenderDrawColor(_renderer, 0, 0, 0, 255);
+        SDL_RenderFillRect(_renderer, &dest);
+
+        const SDL_FRect scaled{ dest.x + pivotX - pivotX * pinchScale, dest.y + pivotY - pivotY * pinchScale, dest.w * pinchScale, dest.h * pinchScale };
+        SDL_RenderTexture(_renderer, texture, nullptr, &scaled);
+
+        float texW = 0.0f;
+        float texH = 0.0f;
+        SDL_GetTextureSize(texture, &texW, &texH);
+        const float logicalW = static_cast<float>(Ui::width());
+        const float logicalH = static_cast<float>(Ui::height());
+        const float toTexX = texW / logicalW;
+        const float toTexY = texH / logicalH;
+        const float toWinX = dest.w / logicalW;
+        const float toWinY = dest.h / logicalH;
+        for (size_t i = 0; i < WindowManager::count(); i++)
+        {
+            auto* w = WindowManager::get(i);
+            if (w == nullptr || w->type == Ui::WindowType::main)
+            {
+                continue;
+            }
+            const float left = std::clamp(static_cast<float>(w->x), 0.0f, logicalW);
+            const float top = std::clamp(static_cast<float>(w->y), 0.0f, logicalH);
+            const float right = std::clamp(static_cast<float>(w->x + w->width), 0.0f, logicalW);
+            const float bottom = std::clamp(static_cast<float>(w->y + w->height), 0.0f, logicalH);
+            if (right <= left || bottom <= top)
+            {
+                continue;
+            }
+            const SDL_FRect src{ left * toTexX, top * toTexY, (right - left) * toTexX, (bottom - top) * toTexY };
+            const SDL_FRect dst{ dest.x + left * toWinX, dest.y + top * toWinY, (right - left) * toWinX, (bottom - top) * toWinY };
+            SDL_RenderTexture(_renderer, texture, &src, &dst);
+        }
+        SDL_SetRenderClipRect(_renderer, nullptr);
+        return true;
+    }
+
     void SoftwareDrawingEngine::present()
     {
         // Lock the surface before setting its pixels
@@ -385,17 +454,15 @@ namespace OpenLoco::Gfx
                 Logging::error("SDL_SetRenderTarget (nullptr) failed: {}", SDL_GetError());
                 return;
             }
-            if (!SDL_RenderTexture(_renderer, _scaledScreenTexture, nullptr, nullptr))
+            if (!renderToWindow(_scaledScreenTexture))
             {
-                Logging::error("SDL_RenderTexture (_scaledScreenTexture) failed: {}", SDL_GetError());
                 return;
             }
         }
         else
         {
-            if (!SDL_RenderTexture(_renderer, _screenTexture, nullptr, nullptr))
+            if (!renderToWindow(_screenTexture))
             {
-                Logging::error("SDL_RenderTexture (_screenTexture) failed: {}", SDL_GetError());
                 return;
             }
         }
