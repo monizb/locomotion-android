@@ -20,6 +20,7 @@
 #include "Graphics/SoftwareDrawingEngine.h"
 #include "Gui.h"
 #include "Input.h"
+#include "Input/TouchInput.h"
 #include "Intro.h"
 #include "MultiPlayer.h"
 #include "SceneManager.h"
@@ -256,6 +257,8 @@ namespace OpenLoco::Ui
     // 0x00405409
     void createWindow(const Config::Display& cfg)
     {
+        Input::Touch::configureHints();
+
         if (!SDL_Init(SDL_INIT_VIDEO))
         {
             throw Exception::RuntimeError("Unable to initialise SDL2 video subsystem.");
@@ -293,6 +296,17 @@ namespace OpenLoco::Ui
                 width = w;
                 height = h;
             }
+        }
+
+        // Pick a UI scale for touch on first run (scale_factor not in the config yet): as large as
+        // the display density suggests, while keeping at least 480 logical pixels of height.
+        if (auto& config = Config::get(); config.scaleFactor <= 0.0f)
+        {
+            const float density = std::max(1.0f, SDL_GetWindowDisplayScale(_window));
+            const float byHeight = std::floor(static_cast<float>(height) / 480.0f / ScaleFactor::step) * ScaleFactor::step;
+            const float byDensity = std::floor(density / ScaleFactor::step) * ScaleFactor::step;
+            config.scaleFactor = std::clamp(std::min(byHeight, byDensity), ScaleFactor::min, ScaleFactor::max);
+            Logging::info("UI scale set to {} (display {}x{}, density {})", config.scaleFactor, width, height, density);
         }
 #endif
         if (cfg.mode == Config::ScreenMode::window)
@@ -471,6 +485,14 @@ namespace OpenLoco::Ui
 
     Point getCursorPos()
     {
+        if (Input::Touch::isTouchActive())
+        {
+            // No SDL mouse behind touch input: use the game's cursor (last touch position).
+            const auto scale = Config::get().scaleFactor;
+            const auto location = Input::getMouseLocation();
+            return { static_cast<int32_t>(location.x * scale), static_cast<int32_t>(location.y * scale) };
+        }
+
         float x = 0, y = 0;
         SDL_GetMouseState(&x, &y);
         return { static_cast<int32_t>(x), static_cast<int32_t>(y) };
@@ -487,6 +509,12 @@ namespace OpenLoco::Ui
 
     void setCursorPos(int32_t x, int32_t y)
     {
+        if (Input::Touch::isTouchActive())
+        {
+            const auto scale = Config::get().scaleFactor;
+            Input::moveMouse(static_cast<int32_t>(x / scale), static_cast<int32_t>(y / scale), 0, 0);
+            return;
+        }
         SDL_WarpMouseInWindow(_window, x, y);
     }
 
@@ -502,6 +530,10 @@ namespace OpenLoco::Ui
 
     bool setRelativeMouseMode(bool enabled)
     {
+        if (Input::Touch::isTouchActive())
+        {
+            return false;
+        }
         return SDL_SetWindowRelativeMouseMode(_window, enabled);
     }
 

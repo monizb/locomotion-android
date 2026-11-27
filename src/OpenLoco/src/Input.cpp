@@ -1,4 +1,5 @@
 #include "Input.h"
+#include "Input/TouchInput.h"
 #include "Audio/Audio.h"
 #include "Config.h"
 #include "Game.h"
@@ -156,6 +157,11 @@ namespace OpenLoco::Input
         SDL_Event e;
         while (SDL_PollEvent(&e))
         {
+            if (Touch::handleEvent(e))
+            {
+                continue;
+            }
+
             switch (e.type)
             {
                 case SDL_EVENT_QUIT:
@@ -250,6 +256,7 @@ namespace OpenLoco::Input
             }
         }
 
+        Touch::update();
         readKeyboardState();
         return true;
     }

@@ -1,6 +1,7 @@
 #include "Graphics/SoftwareDrawingEngine.h"
 #include "Config.h"
 #include "Graphics/FPSCounter.h"
+#include "Input/TouchInput.h"
 #include "Graphics/RenderTarget.h"
 #include "Logging.h"
 #include "Ui.h"
@@ -288,6 +289,9 @@ namespace OpenLoco::Gfx
         {
             Gfx::drawFPS(_ctx);
         }
+
+        // Long-press indicator (touch screens).
+        Input::Touch::drawOverlay(_ctx);
     }
 
     void SoftwareDrawingEngine::renderDirtyRegions()

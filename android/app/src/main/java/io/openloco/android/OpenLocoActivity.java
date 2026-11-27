@@ -1,8 +1,11 @@
 package io.openloco.android;
 
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.WindowManager;
+import android.window.OnBackInvokedDispatcher;
 
 import org.libsdl.app.SDLActivity;
 
@@ -30,6 +33,29 @@ public class OpenLocoActivity extends SDLActivity {
 
         // Don't let the screen dim while playing.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        // Back is a game action (cancel tool / close window / quit prompt), never "leave the app".
+        // SDL only sees it as a key while its surface has focus; while text input is enabled the
+        // back event reaches the activity instead, so forward it from here too.
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::sendBackToGame);
+        }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        sendBackToGame();
+    }
+
+    private void sendBackToGame() {
+        if (SDLActivity.mBrokenLibraries) {
+            super.onBackPressed();
+            return;
+        }
+        SDLActivity.onNativeKeyDown(KeyEvent.KEYCODE_BACK);
+        SDLActivity.onNativeKeyUp(KeyEvent.KEYCODE_BACK);
     }
 
     @Override

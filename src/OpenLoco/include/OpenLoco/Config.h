@@ -158,7 +158,11 @@ namespace OpenLoco::Config
         bool usePreferredCurrencyForNewGames = false;
         bool usePreferredCurrencyAlways = false;
 
+#ifdef __ANDROID__
+        float scaleFactor = 0.0f; // 0 = choose automatically from the display (see Ui::createWindow)
+#else
         float scaleFactor = 1.0f;
+#endif
         bool showFPS = false;
         bool uncapFPS = false;
 

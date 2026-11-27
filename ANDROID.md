@@ -15,7 +15,7 @@ Android-specific code lives in `android/` and in small `#ifdef __ANDROID__` bloc
 | 1. Android toolchain & dependencies | ✅ All deps build via vcpkg (arm64-android, API 24, static libc++); `libmain.so` links (≈11 MB stripped) exporting `SDL_main` + SDL JNI. Not yet run on a device. |
 | 2. Android app shell (Gradle) | ✅ Debug APK builds with one command; runs on a motorola edge 60 pro (Android 17): main menu, new game, fullscreen landscape, audio, tap = click, background/resume, autosave on background. |
 | 3. Game data import (SAF) | ✅ First-launch import screen; folder picked with the system picker is copied into app storage (tested: 640 files / 506 MB in 21 s, then straight into the game). |
-| 4. Touch controls & UI | ⏳ Not started |
+| 4. Touch controls & UI | ✅ Gesture layer, auto UI scale (2.5x on a 1220px-tall phone), back button, soft keyboard. Tap, drag-pan, long-press, back and keyboard verified on device; pinch / two-finger gestures need a hands-on check. |
 | 5. On-device testing | ⏳ Not started |
 
 ## Prerequisites (macOS, Apple Silicon)
@@ -108,6 +108,32 @@ still compile native code as `RelWithDebInfo`: the software renderer is unplayab
 | Original Locomotion files | `/sdcard/Android/data/io.openloco.android/files/locomotion/{Data,ObjData,Scenarios}` |
 | Config, saves, autosaves, logs | `/sdcard/Android/data/io.openloco.android/files/` |
 
+## Phase 4: touch controls
+
+All in `src/OpenLoco/src/Input/TouchInput.cpp` (enabled on Android only; SDL's own touch->mouse
+emulation is switched off there so each touch is handled once):
+
+| Where | Gesture | Result |
+|---|---|---|
+| Buttons, title bars, scrollbars | press / drag / release | left mouse button |
+| Lists (scrollviews with a scrollbar) | tap / drag / long-press | click / scroll / right click |
+| Map, no tool | tap / long-press (0.4 s) / drag | click / right click / pan |
+| Map, tool active | tap / long-press / drag | click / right click / left-drag |
+| Anywhere | pinch / two-finger drag / two-finger tap | zoom / pan / right click |
+| Back button | | close error → cancel tool → close dropdown → close topmost dialog → quit-to-title (or quit) prompt |
+
+- Long-press gives a short vibration and a shrinking-ring indicator drawn on top of the frame.
+- UI scale defaults to "auto" on Android: the largest multiple of 0.25 not above the display density
+  that keeps at least 480 logical pixels of height. Changeable in Options as usual.
+- The soft keyboard is shown while a text box has focus (name prompts, save filename, search
+  boxes); the focused window is moved up above the keyboard. Tapping the window re-opens a keyboard
+  that was dismissed with back.
+- Back: `OpenLocoActivity` forwards the activity-level back (needed while SDL's text field has
+  focus) to the game; the press that dismisses the keyboard is ignored.
+- While touch is the active input, `Ui::getCursorPos/setCursorPos/setRelativeMouseMode` use the
+  game's cursor instead of SDL's (there is no SDL mouse behind a touch; warping it to 0,0 broke
+  right clicks and zoom-to-cursor). A real mouse switches back to normal behaviour.
+
 ## Supplying the Locomotion files
 
 You need a purchased copy. The folder you want is the one containing `Data/g1.DAT`.
@@ -171,8 +197,16 @@ On first run with data, `objects could not be found`, `scores.dat could not be f
 
 ## Known issues
 
-- UI is rendered at 1x scale: tiny on a phone (Phase 4).
-- No soft keyboard for text prompts such as "Name Owner" (Phase 4).
+- Tapping a toolbar button that has a dropdown (e.g. landscaping) opens the dropdown and also
+  activates its first tool; the dropdown stays open until tapped elsewhere. This seems to be the
+  game's own dropdown logic, but it has not been compared with a mouse click on desktop.
+- The soft keyboard height is not known to SDL; windows are lifted to the top 38% of the screen.
+- Installs that already have a config file from before Phase 4 keep `scale_factor: 1`; set it in
+  Options (or clear app data).
+- Pinch / two-finger pan / two-finger tap could not be automated with `adb input` (single pointer)
+  and need a hands-on check.
+- `TileManagerTest.DefragmentTilePeriodicCompactsTilePointerBackward` crashed once (SIGBUS) in ~25
+  macOS test runs; unrelated to the Android changes, looks like an intermittent upstream test.
 - If the game files are deleted while the native game is already running (or `OpenLocoActivity` is
   started directly), the native "Unable to automatically detect" dialog still appears and the game
   exits, because SDL3 cannot show a folder picker on Android. Launching from the icon goes through
@@ -189,6 +223,6 @@ On first run with data, `objects could not be found`, `scores.dat could not be f
 - [x] Phase 2: Gradle app shell, assets, lifecycle
 - [x] Phase 3: SAF import screen
 - [ ] "Re-import game files" option (currently: clear app data)
-- [ ] Phase 4: touch controls, UI scale, keyboard, back button
+- [x] Phase 4: touch controls, UI scale, keyboard, back button
 - [ ] Phase 5: full play test on device, performance
 - [ ] Export saves via SAF

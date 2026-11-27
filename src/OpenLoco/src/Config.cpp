@@ -149,7 +149,12 @@ namespace OpenLoco::Config
         _config.usePreferredCurrencyAlways = config["usePreferredCurrencyAlways"].as<bool>(false);
 
         // Display
+#ifdef __ANDROID__
+        // 0 = choose automatically from the display when the window is created (see Ui::createWindow).
+        _config.scaleFactor = config["scale_factor"].as<float>(0.0f);
+#else
         _config.scaleFactor = config["scale_factor"].as<float>(1.0f);
+#endif
         _config.showFPS = config["showFPS"].as<bool>(false);
         _config.uncapFPS = config["uncapFPS"].as<bool>(false);
 
