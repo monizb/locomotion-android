@@ -1,4 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OpenLoco</string>
+
+    <string name="import_title">Original game files required</string>
+    <string name="import_body">OpenLoco is a free re-implementation of Chris Sawyer\'s Locomotion. To play, it needs the graphics, sounds and scenarios from your own copy of the original game (Steam or GOG).\n\nCopy your Locomotion folder (the one containing Data, ObjData and Scenarios) onto this device, for example into Download, then select it below. About 510 MB is copied into the app.</string>
+    <string name="import_button">Select Locomotion folder</string>
+    <string name="import_hint">Developer shortcut: adb push the Data, ObjData and Scenarios folders to\n%1$s</string>
+
+    <string name="import_checking">Looking for the game files…</string>
+    <string name="import_copying">Copying %1$s… %2$d of %3$d MB</string>
+    <string name="import_done">Done. Starting OpenLoco…</string>
+    <string name="import_err_not_found">That folder doesn\'t contain the Locomotion game files (Data/g1.DAT was not found). Select the Locomotion folder that contains Data, ObjData and Scenarios.</string>
+    <string name="import_err_picked_data">You selected the Data folder itself. Please select the folder above it (the Locomotion folder containing Data, ObjData and Scenarios).</string>
+    <string name="import_err_space">Not enough free space: %1$d MB needed, %2$d MB available.</string>
+    <string name="import_err_copy">Copying failed: %1$s</string>
 </resources>

@@ -25,5 +25,5 @@ echo "APK: $APK ($(du -h "$APK" | cut -f1))"
 
 if [[ "${1:-}" == "--install" ]]; then
     adb install -r "$APK"
-    adb shell am start -n io.openloco.android/.OpenLocoActivity
+    adb shell am start -n io.openloco.android/.LauncherActivity
 fi

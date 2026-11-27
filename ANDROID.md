@@ -14,7 +14,7 @@ Android-specific code lives in `android/` and in small `#ifdef __ANDROID__` bloc
 | 0. Native macOS baseline build | ✅ Builds (arm64, vcpkg static), 43/43 unit tests pass, runs with Steam game data to the main menu. |
 | 1. Android toolchain & dependencies | ✅ All deps build via vcpkg (arm64-android, API 24, static libc++); `libmain.so` links (≈11 MB stripped) exporting `SDL_main` + SDL JNI. Not yet run on a device. |
 | 2. Android app shell (Gradle) | ✅ Debug APK builds with one command; runs on a motorola edge 60 pro (Android 17): main menu, new game, fullscreen landscape, audio, tap = click, background/resume, autosave on background. |
-| 3. Game data import (SAF) | ⏳ Not started |
+| 3. Game data import (SAF) | ✅ First-launch import screen; folder picked with the system picker is copied into app storage (tested: 640 files / 506 MB in 21 s, then straight into the game). |
 | 4. Touch controls & UI | ⏳ Not started |
 | 5. On-device testing | ⏳ Not started |
 
@@ -130,7 +130,13 @@ innoextract -d ~/Games/Locomotion setup_chris_sawyers_locomotion_*.exe
 # innoextract may put the game under app/
 ```
 
-**On Android (dev shortcut until the import screen exists):** only `Data`, `ObjData` and `Scenarios`
+**On Android (normal way):** copy your Locomotion folder onto the phone (e.g. into `Download/`
+over USB), open OpenLoco, tap **Select Locomotion folder** and pick it in the system picker.
+`LauncherActivity` finds `Data/g1.DAT` in the picked folder (or up to two levels below it), checks
+free space, copies `Data`, `ObjData` and `Scenarios` into a temporary folder and swaps it in when
+complete, then starts the game. The copy in `Download/` can be deleted afterwards.
+
+**On Android (dev shortcut):** only `Data`, `ObjData` and `Scenarios`
 are needed.
 
 ```bash
@@ -167,8 +173,10 @@ On first run with data, `objects could not be found`, `scores.dat could not be f
 
 - UI is rendered at 1x scale: tiny on a phone (Phase 4).
 - No soft keyboard for text prompts such as "Name Owner" (Phase 4).
-- Without game files the app shows "Unable to automatically detect the Locomotion game folder"
-  and exits, because SDL3 cannot show a folder picker on Android (Phase 3 import screen).
+- If the game files are deleted while the native game is already running (or `OpenLocoActivity` is
+  started directly), the native "Unable to automatically detect" dialog still appears and the game
+  exits, because SDL3 cannot show a folder picker on Android. Launching from the icon goes through
+  the import screen.
 - Files the game writes under `Android/data/.../files` (saves, logs, config) cannot be read with
   `adb pull` or `run-as` on Android 17: the storage FUSE layer gives them mode 0660 / app group
   regardless of umask. Files pushed with adb are fine. Needs an in-app export (SAF) later.
@@ -179,7 +187,8 @@ On first run with data, `objects could not be found`, `scores.dat could not be f
 - [x] Run the macOS build with real game data to the main menu
 - [x] Phase 1: libmain.so for arm64-v8a
 - [x] Phase 2: Gradle app shell, assets, lifecycle
-- [ ] Phase 3: SAF import screen
+- [x] Phase 3: SAF import screen
+- [ ] "Re-import game files" option (currently: clear app data)
 - [ ] Phase 4: touch controls, UI scale, keyboard, back button
 - [ ] Phase 5: full play test on device, performance
 - [ ] Export saves via SAF
