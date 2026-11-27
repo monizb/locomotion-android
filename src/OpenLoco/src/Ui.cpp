@@ -23,6 +23,7 @@
 #include "Intro.h"
 #include "MultiPlayer.h"
 #include "SceneManager.h"
+#include "Scenes/GameScene.h"
 #include "Tutorial.h"
 #include "Ui.h"
 #include "Ui/Cursor.h"
@@ -34,6 +35,7 @@
 #include <OpenLoco/Diagnostics/Logging.h>
 #include <OpenLoco/Engine/Ui/Point.hpp>
 #include <SDL3/SDL_error.h>
+#include <SDL3/SDL_events.h>
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_keyboard.h>
@@ -234,6 +236,23 @@ namespace OpenLoco::Ui
         return props;
     }
 
+#ifdef __ANDROID__
+    // Android may kill a backgrounded app at any time, so save when we are sent to the background.
+    // This must be an event watch rather than handled in the event loop: SDL usually processes the
+    // pause while the game thread is inside rendering, and blocks right there until the app is
+    // resumed. Watches run synchronously, on the game thread, as the event is queued.
+    static bool SDLCALL onAndroidLifecycleEvent([[maybe_unused]] void* userdata, SDL_Event* event)
+    {
+        if (event->type == SDL_EVENT_WILL_ENTER_BACKGROUND)
+        {
+            Logging::info("Entering background");
+            Scenes::GameScene::autosaveNow();
+            Config::write();
+        }
+        return true;
+    }
+#endif
+
     // 0x00405409
     void createWindow(const Config::Display& cfg)
     {
@@ -241,6 +260,10 @@ namespace OpenLoco::Ui
         {
             throw Exception::RuntimeError("Unable to initialise SDL2 video subsystem.");
         }
+
+#ifdef __ANDROID__
+        SDL_AddEventWatch(onAndroidLifecycleEvent, nullptr);
+#endif
 
         // Create the window
         auto props = getWindowProps(cfg);

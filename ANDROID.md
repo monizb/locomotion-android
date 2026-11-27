@@ -13,7 +13,7 @@ Android-specific code lives in `android/` and in small `#ifdef __ANDROID__` bloc
 |---|---|
 | 0. Native macOS baseline build | ✅ Builds (arm64, vcpkg static), 43/43 unit tests pass, runs with Steam game data to the main menu. |
 | 1. Android toolchain & dependencies | ✅ All deps build via vcpkg (arm64-android, API 24, static libc++); `libmain.so` links (≈11 MB stripped) exporting `SDL_main` + SDL JNI. Not yet run on a device. |
-| 2. Android app shell (Gradle) | ⏳ Not started |
+| 2. Android app shell (Gradle) | ✅ Debug APK builds with one command; runs on a motorola edge 60 pro (Android 17): main menu, new game, fullscreen landscape, audio, tap = click, background/resume, autosave on background. |
 | 3. Game data import (SAF) | ⏳ Not started |
 | 4. Touch controls & UI | ⏳ Not started |
 | 5. On-device testing | ⏳ Not started |
@@ -77,6 +77,37 @@ dependencies (~10 min); vcpkg caches them afterwards.
 | `src/OpenLoco/src/Ui.cpp` | Don't start SDL text input at startup (would show the soft keyboard permanently) |
 | `src/Version/.../Version.hpp` | Platform name "Android" |
 
+## Phase 2: build and install the APK
+
+```bash
+android/build.sh             # -> android/app/build/outputs/apk/debug/app-debug.apk
+android/build.sh --install   # also adb install -r + launch
+adb logcat -s OpenLoco SDL SDL/APP SDL/ERROR AndroidRuntime DEBUG
+```
+
+Gradle (`android/`, AGP 8.13.2, Gradle 8.14.3, compile/target SDK 36, minSdk 24, arm64-v8a) builds the
+top-level `CMakeLists.txt` through vcpkg. `android/cmake/ndk-chainload.cmake` exports
+`ANDROID_NDK_HOME` for vcpkg because Gradle cannot set environment variables for CMake. Debug APKs
+still compile native code as `RelWithDebInfo`: the software renderer is unplayable at `-O0`.
+
+- `io.openloco.android.OpenLocoActivity` extends SDL3's `SDLActivity` (Java glue vendored from SDL
+  **3.4.20**; SDL checks at startup that it matches the native library. Update both together).
+- OpenLoco's `data/` and the OpenGraphics objects (both MIT) are packaged as `assets/data` and
+  extracted to `/data/data/io.openloco.android/files/data` once per APK version (~0.4 s). The
+  objects URL and SHA-256 are read from `CMakeLists.txt`.
+- Fullscreen (immersive), landscape only, screen kept on, draws under the display cutout.
+- When the app goes to the background mid-game it autosaves to `save/autosave/` and writes the
+  config (SDL event watch on `SDL_EVENT_WILL_ENTER_BACKGROUND`; handling it in the event loop does
+  not work because SDL blocks the game thread inside rendering).
+
+### Where things live on the device
+
+| What | Path |
+|---|---|
+| OpenLoco data (extracted from APK) | `/data/data/io.openloco.android/files/data` |
+| Original Locomotion files | `/sdcard/Android/data/io.openloco.android/files/locomotion/{Data,ObjData,Scenarios}` |
+| Config, saves, autosaves, logs | `/sdcard/Android/data/io.openloco.android/files/` |
+
 ## Supplying the Locomotion files
 
 You need a purchased copy. The folder you want is the one containing `Data/g1.DAT`.
@@ -99,7 +130,16 @@ innoextract -d ~/Games/Locomotion setup_chris_sawyers_locomotion_*.exe
 # innoextract may put the game under app/
 ```
 
-OpenLoco asks for the folder on first launch, or set it in
+**On Android (dev shortcut until the import screen exists):** only `Data`, `ObjData` and `Scenarios`
+are needed.
+
+```bash
+D=/sdcard/Android/data/io.openloco.android/files/locomotion
+adb shell mkdir -p $D
+for d in Data ObjData Scenarios; do adb push ~/Games/Locomotion/$d $D/; done
+```
+
+On macOS, OpenLoco asks for the folder on first launch, or set it in
 `~/Library/Application Support/OpenLoco/openloco.yml`:
 
 ```yaml
@@ -123,8 +163,23 @@ On first run with data, `objects could not be found`, `scores.dat could not be f
 - `<execution>` parallel algorithms work with NDK libc++ via `-fexperimental-library` (std::thread backend).
 - LTO is off on Android: CMake's IPO check tries `-fuse-ld=gold`, which the NDK no longer ships. Possible later speed-up with lld.
 
+## Known issues
+
+- UI is rendered at 1x scale: tiny on a phone (Phase 4).
+- No soft keyboard for text prompts such as "Name Owner" (Phase 4).
+- Without game files the app shows "Unable to automatically detect the Locomotion game folder"
+  and exits, because SDL3 cannot show a folder picker on Android (Phase 3 import screen).
+- Files the game writes under `Android/data/.../files` (saves, logs, config) cannot be read with
+  `adb pull` or `run-as` on Android 17: the storage FUSE layer gives them mode 0660 / app group
+  regardless of umask. Files pushed with adb are fine. Needs an in-app export (SAF) later.
+- LTO disabled on Android (CMake's IPO check uses `-fuse-ld=gold`).
+
 ## TODO
 
 - [x] Run the macOS build with real game data to the main menu
 - [x] Phase 1: libmain.so for arm64-v8a
-- [ ] Phase 2 onwards
+- [x] Phase 2: Gradle app shell, assets, lifecycle
+- [ ] Phase 3: SAF import screen
+- [ ] Phase 4: touch controls, UI scale, keyboard, back button
+- [ ] Phase 5: full play test on device, performance
+- [ ] Export saves via SAF
