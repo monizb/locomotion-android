@@ -12,7 +12,7 @@ Android-specific code lives in `android/` and in small `#ifdef __ANDROID__` bloc
 | Phase | State |
 |---|---|
 | 0. Native macOS baseline build | ✅ Builds (arm64, vcpkg static), 43/43 unit tests pass, runs with Steam game data to the main menu. |
-| 1. Android toolchain & dependencies | ⏳ Not started |
+| 1. Android toolchain & dependencies | ✅ All deps build via vcpkg (arm64-android, API 24, static libc++); `libmain.so` links (≈11 MB stripped) exporting `SDL_main` + SDL JNI. Not yet run on a device. |
 | 2. Android app shell (Gradle) | ⏳ Not started |
 | 3. Game data import (SAF) | ⏳ Not started |
 | 4. Touch controls & UI | ⏳ Not started |
@@ -52,6 +52,30 @@ cmake --build --preset macos-vcpkg-static
 ./build/macos-vcpkg-static/src/OpenLoco/Release/OpenLocoTests
 open build/macos-vcpkg-static/Release/OpenLoco.app
 ```
+
+## Phase 1: native Android library (no Gradle)
+
+```bash
+android/build-native.sh            # RelWithDebInfo by default; Debug / Release also accepted
+# -> build/android-arm64-v8a-RelWithDebInfo/src/App/libmain.so
+```
+
+The script uses the newest NDK under `$ANDROID_HOME/ndk` (override with `ANDROID_NDK_HOME`), vcpkg at
+`../vcpkg` (override with `VCPKG_ROOT`), and the overlay triplet in `android/cmake/triplets/`
+(API 24, static libc++ so everything ends up in a single `libmain.so`). The first run builds all
+dependencies (~10 min); vcpkg caches them afterwards.
+
+### Android source changes (all guarded)
+
+| File | Change |
+|---|---|
+| `vcpkg.json` | `benchmark`/`gtest` skipped on Android (test-only; benchmark needs API 26) |
+| `CMakeLists.txt` | `-fexperimental-library` on Android too, for `std::execution::par` (NDK libc++ std::thread backend) |
+| `src/App` | Builds as shared `libmain.so`; `SDL_main` entry point instead of `main` |
+| `src/Diagnostics/src/LogTerminal.cpp` | Logs to logcat, tag `OpenLoco` |
+| `src/Platform/src/Platform.Posix.cpp` | Data dir = `<internal>/data`; user dir (config, saves, logs) = external files dir; game files searched in `<external>/locomotion`; no lock file |
+| `src/OpenLoco/src/Ui.cpp` | Don't start SDL text input at startup (would show the soft keyboard permanently) |
+| `src/Version/.../Version.hpp` | Platform name "Android" |
 
 ## Supplying the Locomotion files
 
@@ -96,9 +120,11 @@ On first run with data, `objects could not be found`, `scores.dat could not be f
 - `Platform::showFolderPicker` uses SDL's file dialog, and SDL3 returns "unsupported" for
   `SDL_FILEDIALOG_OPENFOLDER` on Android, so data import needs its own Storage Access Framework screen.
 - `Environment.cpp` already does case-insensitive file lookup off Windows (`findSimilarFile`).
-- The code uses `<execution>` parallel algorithms; NDK libc++ support needs checking.
+- `<execution>` parallel algorithms work with NDK libc++ via `-fexperimental-library` (std::thread backend).
+- LTO is off on Android: CMake's IPO check tries `-fuse-ld=gold`, which the NDK no longer ships. Possible later speed-up with lld.
 
 ## TODO
 
 - [x] Run the macOS build with real game data to the main menu
-- [ ] Phase 1 onwards
+- [x] Phase 1: libmain.so for arm64-v8a
+- [ ] Phase 2 onwards

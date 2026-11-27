@@ -337,11 +337,21 @@ namespace OpenLoco
 
 }
 
+#ifdef __ANDROID__
+// On Android there is no process entry point of our own: SDLActivity loads libmain.so
+// and calls SDL_main on its SDL thread.
+extern "C" SDL_DECLSPEC int SDLCALL SDL_main(int argc, char* argv[])
+#else
 int main(int argc, const char** argv)
+#endif
 {
     OpenLoco::Platform::initialise();
 
+#ifdef __ANDROID__
+    auto options = OpenLoco::parseCommandLine(OpenLoco::Platform::getCmdLineVector(argc, const_cast<const char**>(argv)));
+#else
     auto options = OpenLoco::parseCommandLine(OpenLoco::Platform::getCmdLineVector(argc, argv));
+#endif
     if (!options)
     {
         OpenLoco::printHelp();

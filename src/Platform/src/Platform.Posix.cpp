@@ -9,6 +9,10 @@
 #include <pwd.h>
 #include <time.h>
 
+#ifdef __ANDROID__
+#include <SDL3/SDL_system.h>
+#endif
+
 #ifdef __linux__
 #include <linux/limits.h>
 #include <sys/types.h>
@@ -23,7 +27,7 @@
 
 namespace OpenLoco::Platform
 {
-    static constexpr auto kSingleInstanceMutexName = "OpenLoco.lock";
+    [[maybe_unused]] static constexpr auto kSingleInstanceMutexName = "OpenLoco.lock";
 
     void initialise()
     {
@@ -47,7 +51,59 @@ namespace OpenLoco::Platform
         return result == nullptr ? std::string() : result;
     }
 
-#if !(defined(__APPLE__) && defined(__MACH__))
+#ifdef __ANDROID__
+    // App-private internal storage (/data/data/<package>/files). The Java side extracts
+    // OpenLoco's own data/ (language files, objects) from the APK into <internal>/data.
+    static fs::path getAndroidInternalPath()
+    {
+        const char* path = SDL_GetAndroidInternalStoragePath();
+        return path != nullptr ? fs::path(path) : fs::path();
+    }
+
+    // App-specific external storage (/storage/emulated/0/Android/data/<package>/files).
+    // Reachable with adb and the Files app, so config, saves and logs live here.
+    static fs::path getAndroidExternalPath()
+    {
+        const char* path = SDL_GetAndroidExternalStoragePath();
+        return path != nullptr ? fs::path(path) : getAndroidInternalPath();
+    }
+
+    fs::path getDataDirectory()
+    {
+        auto envDir = fs::path(getEnvironmentVariable("OPENLOCO_DATA_DIR"));
+        if (!envDir.empty())
+        {
+            return envDir;
+        }
+
+        auto dataDir = getAndroidInternalPath() / "data";
+        if (fs::exists(dataDir))
+        {
+            return dataDir;
+        }
+
+        throw Exception::RuntimeError("OpenLoco data path could not be found!");
+    }
+
+    fs::path getUserDirectory()
+    {
+        return getAndroidExternalPath();
+    }
+
+    fs::path getCurrentExecutablePath()
+    {
+        // There is no executable of our own (we are libmain.so inside app_process).
+        return getAndroidInternalPath();
+    }
+
+    std::vector<fs::path> getLocoInstallSearchPaths()
+    {
+        // The import screen copies the original game files here; `adb push` works too.
+        return { getAndroidExternalPath() / "locomotion" };
+    }
+#endif // __ANDROID__
+
+#if !(defined(__APPLE__) && defined(__MACH__)) && !defined(__ANDROID__)
     static fs::path getHomeDirectory()
     {
         auto pw = getpwuid(getuid());
@@ -106,7 +162,7 @@ namespace OpenLoco::Platform
     }
 #endif
 
-#if !(defined(__APPLE__) && defined(__MACH__))
+#if !(defined(__APPLE__) && defined(__MACH__)) && !defined(__ANDROID__)
     fs::path getCurrentExecutablePath()
     {
         char exePath[PATH_MAX] = { 0 };
@@ -225,6 +281,10 @@ namespace OpenLoco::Platform
 
     bool lockSingleInstance()
     {
+#ifdef __ANDROID__
+        // Android already runs a single process per app, and the working directory is not writable.
+        return true;
+#else
         // We will never close this file manually. The operating system will
         // take care of that, because flock keeps the lock as long as the
         // file is open and closes it automatically on file close.
@@ -255,6 +315,7 @@ namespace OpenLoco::Platform
             return false;
         }
         return true;
+#endif
     }
 }
 

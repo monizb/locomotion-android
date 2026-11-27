@@ -10,6 +10,10 @@
 #include <string>
 #include <string_view>
 
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
+
 namespace OpenLoco::Diagnostics::Logging
 {
     static constexpr auto kColourInfo = fmt::fg(fmt::color::light_gray);
@@ -22,7 +26,7 @@ namespace OpenLoco::Diagnostics::Logging
         _vt100Enabled = Platform::enableVT100TerminalMode();
     }
 
-    static FILE* getOutputStream(Level level)
+    [[maybe_unused]] static FILE* getOutputStream(Level level)
     {
         switch (level)
         {
@@ -38,7 +42,7 @@ namespace OpenLoco::Diagnostics::Logging
         return stdout;
     }
 
-    static fmt::text_style getTextStyle(Level level)
+    [[maybe_unused]] static fmt::text_style getTextStyle(Level level)
     {
         fmt::text_style textStyle{};
         switch (level)
@@ -68,6 +72,26 @@ namespace OpenLoco::Diagnostics::Logging
             return;
         }
 
+#ifdef __ANDROID__
+        // stdout/stderr are discarded on Android; route everything to logcat (tag "OpenLoco").
+        int priority = ANDROID_LOG_INFO;
+        switch (level)
+        {
+            case Level::warning:
+                priority = ANDROID_LOG_WARN;
+                break;
+            case Level::error:
+                priority = ANDROID_LOG_ERROR;
+                break;
+            case Level::verbose:
+                priority = ANDROID_LOG_VERBOSE;
+                break;
+            default:
+                break;
+        }
+        __android_log_write(priority, "OpenLoco", std::string(message).c_str());
+#else
+
         std::string timestamp;
         if (getWriteTimestamps())
         {
@@ -85,6 +109,7 @@ namespace OpenLoco::Diagnostics::Logging
         {
             fmt::print(getOutputStream(level), "{}{}{:<{}}\n", timestamp, getLevelPrefix(level), message, intendSize);
         }
+#endif
     }
 
 }

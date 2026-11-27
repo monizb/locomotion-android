@@ -13,6 +13,22 @@ set(private_compile_definitions
     SDL_MAIN_HANDLED
 )
 
+if (ANDROID)
+    # SDL's Java glue (SDLActivity) loads libmain.so and calls SDL_main from it.
+    loco_add_library(App SHARED
+        PRIVATE_FILES
+            ${private_files}
+        PRIVATE_LINK_LIBRARIES
+            ${private_link_libraries}
+            android
+            log
+        PRIVATE_COMPILE_DEFINITIONS
+            ${private_compile_definitions}
+    )
+    set_target_properties(App PROPERTIES OUTPUT_NAME main)
+    return()
+endif()
+
 loco_add_executable(App
     PRIVATE_FILES
         ${private_files}

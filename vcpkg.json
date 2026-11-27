@@ -2,12 +2,18 @@
   "name": "openloco",
   "version-string": "22.02",
   "dependencies": [
-    "benchmark",
+    {
+      "name": "benchmark",
+      "platform": "!android"
+    },
     {
       "name": "breakpad",
       "platform": "windows"
     },
-    "gtest",
+    {
+      "name": "gtest",
+      "platform": "!android"
+    },
     "libpng",
     "openal-soft",
     "yaml-cpp",

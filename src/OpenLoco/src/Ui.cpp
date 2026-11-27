@@ -268,7 +268,10 @@ namespace OpenLoco::Ui
         // SDL2 always activated text input by default on desktop platforms, SDL3 does not.
         // TODO: Do this properly and activate/deactivate depending on textbox focus, we should also
         // set the input rectangle to avoid IME issues.
+#ifndef __ANDROID__
+        // On Android this would pop up the soft keyboard permanently; it is shown on textbox focus instead.
         SDL_StartTextInput(_window);
+#endif
 
         SDL_DestroyProperties(props);
 

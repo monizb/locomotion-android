@@ -101,8 +101,8 @@ option(STRICT "Build with warnings as errors" YES)
 option(OPENLOCO_BUILD_TESTS "Build tests" YES)
 option(OPENLOCO_HEADER_CHECK "Verify all public interfaces are standalone" NO)
 
-if (APPLE)
-    # Enable the use of e.g. std::execution::par
+if (APPLE OR ANDROID)
+    # Enable the use of e.g. std::execution::par (NDK libc++ uses its std::thread PSTL backend)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fexperimental-library")
 endif ()
 

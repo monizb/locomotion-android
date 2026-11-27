@@ -24,6 +24,10 @@ set(public_link_libraries
     Platform
 )
 
+if (ANDROID)
+    list(APPEND public_link_libraries log)
+endif()
+
 loco_add_library(Diagnostics STATIC
     PUBLIC_FILES
         ${public_files}

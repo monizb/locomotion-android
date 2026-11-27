@@ -32,7 +32,9 @@
 
 #ifdef _WIN32
     #define OPENLOCO_PLATFORM "Windows"
-#elif defined(__linux__) && !defined(__ANDROID__)
+#elif defined(__ANDROID__)
+    #define OPENLOCO_PLATFORM "Android"
+#elif defined(__linux__)
     #define OPENLOCO_PLATFORM "Linux"
 #elif (defined(__APPLE__) && defined(__MACH__))
     #define OPENLOCO_PLATFORM "macOS"
