@@ -11,7 +11,7 @@ Android-specific code lives in `android/` and in small `#ifdef __ANDROID__` bloc
 
 | Phase | State |
 |---|---|
-| 0. Native macOS baseline build | ✅ Builds (arm64, vcpkg static), 43/43 unit tests pass, app launches to the "locate Locomotion folder" prompt. Not yet run with game data. |
+| 0. Native macOS baseline build | ✅ Builds (arm64, vcpkg static), 43/43 unit tests pass, runs with Steam game data to the main menu. |
 | 1. Android toolchain & dependencies | ⏳ Not started |
 | 2. Android app shell (Gradle) | ⏳ Not started |
 | 3. Game data import (SAF) | ⏳ Not started |
@@ -55,14 +55,35 @@ open build/macos-vcpkg-static/Release/OpenLoco.app
 
 ## Supplying the Locomotion files
 
-GOG offline installer (no Windows needed):
+You need a purchased copy. The folder you want is the one containing `Data/g1.DAT`.
+
+**Steam** (Windows-only game, so the Mac client won't install it; use Valve's steamcmd).
+Use Valve's tarball rather than the Homebrew cask: the cask copy breaks itself when it
+self-updates ("Failed to load steamconsole.dylib"). The first launch after the self-update
+may abort with a malloc error; just run it again.
+
+```bash
+mkdir -p ~/steamcmd && curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_osx.tar.gz | tar zxf - -C ~/steamcmd
+~/steamcmd/steamcmd.sh +@sSteamCmdForcePlatformType windows +force_install_dir ~/Games/Locomotion \
+  +login <steam_user> +app_update 356430 validate +quit
+```
+
+**GOG** offline installer (no Windows needed):
 
 ```bash
 innoextract -d ~/Games/Locomotion setup_chris_sawyers_locomotion_*.exe
-# The game folder is the one that contains Data/g1.DAT (innoextract may put it under app/)
+# innoextract may put the game under app/
 ```
 
-OpenLoco then asks for that folder on first launch, or you can set `locoInstallPath` in its config.
+OpenLoco asks for the folder on first launch, or set it in
+`~/Library/Application Support/OpenLoco/openloco.yml`:
+
+```yaml
+loco_install_path: /Users/<you>/Games/Locomotion
+```
+
+On first run with data, `objects could not be found`, `scores.dat could not be found` and
+`too few images for bogie sprites` are logged; they are harmless.
 
 ## Notes for the Android port (findings so far)
 
@@ -79,5 +100,5 @@ OpenLoco then asks for that folder on first launch, or you can set `locoInstallP
 
 ## TODO
 
-- [ ] Run the macOS build with real game data to the main menu
+- [x] Run the macOS build with real game data to the main menu
 - [ ] Phase 1 onwards
