@@ -34,6 +34,7 @@
 #include <OpenLoco/Diagnostics/Logging.h>
 #include <OpenLoco/Engine/Ui/Point.hpp>
 #include <SDL3/SDL_error.h>
+#include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_messagebox.h>
@@ -224,6 +225,12 @@ namespace OpenLoco::Ui
         SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true);
         SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, true);
 
+#ifdef __ANDROID__
+        // Always fullscreen (SDLActivity switches to immersive mode) and landscape only.
+        SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, true);
+        SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+#endif
+
         return props;
     }
 
@@ -254,6 +261,17 @@ namespace OpenLoco::Ui
 
         auto width = SDL_GetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, 640);
         auto height = SDL_GetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, 480);
+#ifdef __ANDROID__
+        // The window always covers the whole screen; the configured size does not apply.
+        {
+            int w = 0, h = 0;
+            if (SDL_GetWindowSize(_window, &w, &h) && w > 0 && h > 0)
+            {
+                width = w;
+                height = h;
+            }
+        }
+#endif
         if (cfg.mode == Config::ScreenMode::window)
         {
             _lastWindowedResolution = { static_cast<int32_t>(width), static_cast<int32_t>(height) };

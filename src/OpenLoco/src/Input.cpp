@@ -3,6 +3,7 @@
 #include "Config.h"
 #include "Game.h"
 #include "Localisation/StringIds.h"
+#include "Scenes/GameScene.h"
 #include "Ui.h"
 #include "Ui/ScrollView.h"
 #include "Ui/Window.h"
@@ -161,6 +162,15 @@ namespace OpenLoco::Input
                 case SDL_EVENT_QUIT:
                     _exitRequested = true;
                     return false;
+
+#ifdef __ANDROID__
+                // Android may kill a backgrounded app at any time. SDL lets this loop run once more
+                // after queueing this event, before blocking the thread until the app is resumed.
+                case SDL_EVENT_WILL_ENTER_BACKGROUND:
+                    Scenes::GameScene::autosaveNow();
+                    Config::write();
+                    break;
+#endif
 
                 case SDL_EVENT_WINDOW_MOVED:
                     Ui::windowPositionChanged(e.window.data1, e.window.data2);

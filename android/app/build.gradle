@@ -1,0 +1,140 @@
+import java.security.MessageDigest
+
+plugins {
+    id 'com.android.application'
+}
+
+// The OpenLoco repository root (this file lives in <repo>/android/app).
+def repoRoot = rootProject.file('..').canonicalFile
+
+// vcpkg checkout used to build the native dependencies for arm64-android.
+def vcpkgRoot = file(
+    project.findProperty('openloco.vcpkgRoot')
+        ?: System.getenv('VCPKG_ROOT')
+        ?: new File(repoRoot, '../vcpkg').path).canonicalFile
+
+android {
+    namespace = 'io.openloco.android'
+    compileSdk = 36
+    ndkVersion = '30.0.16248370'
+
+    defaultConfig {
+        applicationId = 'io.openloco.android'
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1
+        versionName = '26.09-android'
+
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+
+        externalNativeBuild {
+            cmake {
+                targets 'App'
+                arguments '-DOPENLOCO_USE_VCPKG=ON',
+                    "-DVCPKG_ROOT=${vcpkgRoot}",
+                    '-DVCPKG_TARGET_TRIPLET=arm64-android',
+                    "-DVCPKG_OVERLAY_TRIPLETS=${repoRoot}/android/cmake/triplets",
+                    "-DVCPKG_CHAINLOAD_TOOLCHAIN_FILE=${repoRoot}/android/cmake/ndk-chainload.cmake",
+                    '-DANDROID_STL=c++_static',
+                    '-DOPENLOCO_BUILD_TESTS=OFF'
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            externalNativeBuild {
+                cmake {
+                    // A -O0 build of the software renderer is too slow to play; keep
+                    // optimisations (and symbols) in debug APKs too.
+                    arguments '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+                }
+            }
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path "${repoRoot}/CMakeLists.txt"
+            version '4.1.2'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            // OpenLoco's own data (MIT): data/language + OpenGraphics objects, see prepareOpenLocoAssets.
+            assets.srcDirs += layout.buildDirectory.dir('generated/openloco-assets').get().asFile
+        }
+    }
+
+    lint {
+        abortOnError = false
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Assets: OpenLoco's data/ folder plus the OpenGraphics objects pack, packaged under assets/data
+// and extracted on first launch (the engine needs real files on disk).
+// The original Locomotion files are NOT packaged; the user supplies them at runtime.
+// ---------------------------------------------------------------------------------------------
+
+// Read the objects pack URL and hash from the top-level CMakeLists.txt so they never drift.
+def cmakeText = new File(repoRoot, 'CMakeLists.txt').text
+def objectsMatcher = cmakeText =~ /(?s)FetchContent_Declare\(openloco_objects\s+URL\s+(\S+)\s+URL_HASH\s+SHA256=([0-9a-fA-F]+)/
+if (!objectsMatcher.find()) {
+    throw new GradleException('Could not find openloco_objects URL/hash in CMakeLists.txt')
+}
+def objectsUrl = objectsMatcher.group(1)
+def objectsSha256 = objectsMatcher.group(2).toLowerCase()
+def objectsZip = layout.buildDirectory.file("downloads/objects-${objectsSha256.take(12)}.zip")
+
+def sha256Of = { File f ->
+    def md = MessageDigest.getInstance('SHA-256')
+    f.withInputStream { is ->
+        byte[] buf = new byte[65536]
+        int n
+        while ((n = is.read(buf)) > 0) md.update(buf, 0, n)
+    }
+    md.digest().encodeHex().toString()
+}
+
+def downloadObjects = tasks.register('downloadOpenLocoObjects') {
+    outputs.file(objectsZip)
+    doLast {
+        def out = objectsZip.get().asFile
+        if (out.exists() && sha256Of(out) == objectsSha256) {
+            return
+        }
+        out.parentFile.mkdirs()
+        logger.lifecycle("Downloading ${objectsUrl}")
+        new URL(objectsUrl).withInputStream { input -> out.withOutputStream { it << input } }
+        def actual = sha256Of(out)
+        if (actual != objectsSha256) {
+            out.delete()
+            throw new GradleException("objects.zip hash mismatch: expected ${objectsSha256}, got ${actual}")
+        }
+    }
+}
+
+def prepareAssets = tasks.register('prepareOpenLocoAssets', Sync) {
+    dependsOn downloadObjects
+    into layout.buildDirectory.dir('generated/openloco-assets/data')
+    from(new File(repoRoot, 'data'))
+    from({ zipTree(objectsZip.get().asFile) }) {
+        into 'objects'
+    }
+}
+
+tasks.named('preBuild') {
+    dependsOn prepareAssets
+}

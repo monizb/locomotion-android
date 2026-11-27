@@ -134,6 +134,19 @@ namespace OpenLoco::Scenes::GameScene
         }
     }
 
+    // Saves immediately if a game is in progress, e.g. when the app is sent to the
+    // background on mobile (where the OS may kill it without further notice).
+    void autosaveNow()
+    {
+        if (SceneManager::isTitleMode() || SceneManager::isEditorMode() || !Game::hasFlags(GameStateFlags::tileManagerLoaded))
+        {
+            return;
+        }
+        autosave();
+        autosaveClean();
+        autosaveReset();
+    }
+
     static void autosaveCheck()
     {
         _monthsSinceLastAutosave++;
