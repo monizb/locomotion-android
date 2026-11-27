@@ -66,6 +66,8 @@ public class LauncherActivity extends Activity {
     }
 
     private void startGame() {
+        // OpenLocoActivity is singleTask: this brings an already running game to the front instead
+        // of creating a second instance (SDL supports only one activity per process).
         startActivity(new Intent(this, OpenLocoActivity.class));
         finish();
     }

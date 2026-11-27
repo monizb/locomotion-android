@@ -45,6 +45,7 @@
 #include <SDL3/SDL_properties.h>
 #include <SDL3/SDL_rect.h>
 #include <SDL3/SDL_stdinc.h>
+#include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_video.h>
 #include <Ui/Widget.h>
 #include <algorithm>
@@ -302,8 +303,11 @@ namespace OpenLoco::Ui
     // resumed. Watches run synchronously, on the game thread, as the event is queued.
     static bool SDLCALL onAndroidLifecycleEvent([[maybe_unused]] void* userdata, SDL_Event* event)
     {
-        if (event->type == SDL_EVENT_WILL_ENTER_BACKGROUND)
+        static uint64_t lastSave = 0;
+        if (event->type == SDL_EVENT_WILL_ENTER_BACKGROUND && (lastSave == 0 || SDL_GetTicks() - lastSave > 2000))
         {
+            // (SDL can report this twice for one transition; save once.)
+            lastSave = SDL_GetTicks();
             Logging::info("Entering background");
             Scenes::GameScene::autosaveNow();
             Config::write();
