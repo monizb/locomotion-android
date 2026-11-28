@@ -201,7 +201,11 @@ are needed.
 D=/sdcard/Android/data/io.openloco.android/files/locomotion
 adb shell mkdir -p $D
 for d in Data ObjData Scenarios; do adb push ~/Games/Locomotion/$d $D/; done
+adb shell chmod -R o+rX $D   # needed for release (non-debuggable) builds
 ```
+
+Files pushed by adb belong to the shell user; debuggable builds can read them, release builds only
+once they are world-readable. The in-app import has no such issue (the app writes the files itself).
 
 On macOS, OpenLoco asks for the folder on first launch, or set it in
 `~/Library/Application Support/OpenLoco/openloco.yml`:

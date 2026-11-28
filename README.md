@@ -149,6 +149,7 @@ Only `Data`, `ObjData` and `Scenarios` are needed (about 510 MB).
 D=/sdcard/Android/data/io.openloco.android/files/locomotion
 adb shell mkdir -p $D
 for d in Data ObjData Scenarios; do adb push "/path/to/Locomotion/$d" $D/; done
+adb shell chmod -R o+rX $D   # release builds can't read files owned by the adb shell otherwise
 ```
 </details>
 
