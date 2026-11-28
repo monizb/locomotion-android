@@ -12,7 +12,8 @@ namespace OpenLoco::Gfx
 // is left untouched.
 //
 //   UI widgets          one finger acts as the left mouse button (press, drag, release)
-//   Lists (scrollviews) tap = click, drag = scroll, long-press = right click
+//   Lists (scrollviews) tap = click, vertical drag = scroll, sideways drag = drag and drop,
+//                       long-press = right click
 //   Map                 tap = click, long-press = right click, drag = pan the view
 //                       (with a tool active, drag = left-drag, e.g. for area/terraform tools)
 //   Anywhere            two-finger drag = pan, pinch = zoom, two-finger tap = right click

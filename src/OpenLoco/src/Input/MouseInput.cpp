@@ -2,6 +2,7 @@
 #include "Config.h"
 #include "Entities/EntityManager.h"
 #include "Input.h"
+#include "Input/TouchInput.h"
 #include "Localisation/StringIds.h"
 #include "Logging.h"
 #include "Map/BuildingElement.h"
@@ -1170,7 +1171,9 @@ namespace OpenLoco::Input
             widgetOverFlatbuttonInvalidate();
         }
 
-        if (window != nullptr && widgetIndex != kWidgetIndexNull)
+        // A finger doesn't hover: after a tap the cursor just stays where the finger lifted, which
+        // would e.g. re-open a toolbar menu right after it was used ("toolbarAutoMenu").
+        if (window != nullptr && widgetIndex != kWidgetIndexNull && !Input::Touch::isTouchActive())
         {
             if (!window->isDisabled(widgetIndex))
             {

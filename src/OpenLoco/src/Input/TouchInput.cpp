@@ -583,7 +583,16 @@ namespace OpenLoco::Input::Touch
                     return;
                 }
                 invalidateIndicator();
-                if (_target == Target::list)
+                if (_target == Target::list && std::abs(px - _startX) > std::abs(py - _startY))
+                {
+                    // Sideways out of a list: drag and drop (e.g. a vehicle onto the sell button).
+                    _mode = Mode::toolDrag;
+                    mouseButton(_startX, _startY, 1);
+                    const auto p = toLogical(px, py);
+                    const auto start = toLogical(_startX, _startY);
+                    Input::moveMouse(p.x, p.y, p.x - start.x, p.y - start.y);
+                }
+                else if (_target == Target::list)
                 {
                     _mode = Mode::listScroll;
                     scrollList(py - _startY);
@@ -774,8 +783,14 @@ namespace OpenLoco::Input::Touch
             return;
         }
 
+        // On the title screen there is nothing to go back to; don't quit by accident (use Exit Game).
+        if (SceneManager::isTitleMode())
+        {
+            return;
+        }
+
         GameCommands::LoadSaveQuitGameArgs args{};
-        args.loadQuitMode = SceneManager::isTitleMode() ? LoadOrQuitMode::quitGamePrompt : LoadOrQuitMode::returnToTitlePrompt;
+        args.loadQuitMode = LoadOrQuitMode::returnToTitlePrompt;
         args.saveMode = GameCommands::LoadSaveQuitGameArgs::SaveMode::promptSave;
         GameCommands::doCommand(args, GameCommands::Flags::apply);
     }
@@ -791,9 +806,14 @@ namespace OpenLoco::Input::Touch
         {
             case SDL_EVENT_MOUSE_MOTION:
             case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            case SDL_EVENT_MOUSE_BUTTON_UP:
                 // A real mouse (touch->mouse emulation is off); let the normal mouse code handle it.
                 _touchActive = false;
                 return false;
+            case SDL_EVENT_FINGER_UP:
+                _touchActive = true;
+                onFingerUp(e.tfinger);
+                return true;
             case SDL_EVENT_FINGER_DOWN:
                 _touchActive = true;
                 onFingerDown(e.tfinger);
@@ -801,7 +821,6 @@ namespace OpenLoco::Input::Touch
             case SDL_EVENT_FINGER_MOTION:
                 onFingerMotion(e.tfinger);
                 return true;
-            case SDL_EVENT_FINGER_UP:
             case SDL_EVENT_FINGER_CANCELED:
                 onFingerUp(e.tfinger);
                 return true;
