@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Locomotion for Android: play Chris Sawyer's Locomotion on your phone (APK)</title>
+<meta name="description" content="Play Chris Sawyer's Locomotion on Android. A free, unofficial native arm64 port of OpenLoco with touch controls, pinch-to-zoom and autosave. Download the APK and import your own game files from Steam or GOG.">
+<meta name="keywords" content="Chris Sawyer's Locomotion Android, Locomotion APK, OpenLoco Android, OpenLoco APK, Locomotion mobile, transport tycoon Android, railway tycoon game Android">
+<link rel="canonical" href="https://monizb.github.io/locomotion-android/">
+<meta name="theme-color" content="#0f1a13">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Locomotion for Android">
+<meta property="og:title" content="Locomotion for Android: Chris Sawyer's Locomotion on your phone">
+<meta property="og:description" content="Unofficial native Android port of OpenLoco with touch controls and pinch-to-zoom. Free APK; bring your own game files.">
+<meta property="og:url" content="https://monizb.github.io/locomotion-android/">
+<meta property="og:image" content="https://monizb.github.io/locomotion-android/img/og-card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Locomotion for Android">
+<meta name="twitter:description" content="Chris Sawyer's Locomotion, running natively on Android with touch controls.">
+<meta name="twitter:image" content="https://monizb.github.io/locomotion-android/img/og-card.jpg">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Locomotion for Android",
+  "alternateName": ["OpenLoco for Android", "Chris Sawyer's Locomotion Android port"],
+  "description": "Unofficial native Android port of OpenLoco, the open-source re-implementation of Chris Sawyer's Locomotion, with touch controls. Requires the original game files.",
+  "applicationCategory": "GameApplication",
+  "genre": "Business simulation",
+  "operatingSystem": "Android 7.0+",
+  "softwareVersion": "26.09-android.1",
+  "downloadUrl": "https://github.com/monizb/locomotion-android/releases/latest",
+  "url": "https://monizb.github.io/locomotion-android/",
+  "license": "https://opensource.org/licenses/MIT",
+  "screenshot": [
+    "https://monizb.github.io/locomotion-android/img/title.webp",
+    "https://monizb.github.io/locomotion-android/img/gameplay.webp",
+    "https://monizb.github.io/locomotion-android/img/construction.webp"
+  ],
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "codeRepository": "https://github.com/monizb/locomotion-android"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "Can I play Chris Sawyer's Locomotion on Android?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Yes. Locomotion for Android is a free, unofficial native port of OpenLoco. Install the APK and import the files from your own copy of the game (Steam or GOG)."}},
+    {"@type": "Question", "name": "Does the APK include the game?",
+     "acceptedAnswer": {"@type": "Answer", "text": "No. The original graphics, sounds and scenarios are not included. You need your own copy of Chris Sawyer's Locomotion; the app imports it on first launch."}},
+    {"@type": "Question", "name": "Is this the official Locomotion app?",
+     "acceptedAnswer": {"@type": "Answer", "text": "No. It is a fan-made port based on OpenLoco and is not affiliated with Chris Sawyer, Atari or the OpenLoco team."}},
+    {"@type": "Question", "name": "Which phones are supported?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Phones and tablets with Android 7.0 or newer and a 64-bit ARM (arm64-v8a) processor, which covers almost every device from the last several years."}}
+  ]
+}
+</script>
+
+<style>
+  :root {
+    --bg: #0f1a13;
+    --bg-2: #132219;
+    --panel: #18291f;
+    --panel-2: #1e3326;
+    --line: #2b4434;
+    --text: #e9f0e6;
+    --muted: #a9bba9;
+    --amber: #f3b74a;
+    --amber-2: #ffd27a;
+    --green: #7cc35f;
+    --radius: 18px;
+    --shadow: 0 20px 60px rgba(0,0,0,.45);
+    --max: 1160px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  img { max-width: 100%; display: block; }
+  a { color: var(--amber-2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  h1, h2, h3 { font-family: "Space Grotesk", Inter, system-ui, sans-serif; line-height: 1.15; margin: 0 0 .5em; }
+  h2 { font-size: clamp(1.7rem, 3.2vw, 2.4rem); }
+  h3 { font-size: 1.15rem; }
+  p { margin: 0 0 1em; }
+  code { font: .9em ui-monospace, SFMono-Regular, Menlo, monospace; background: rgba(255,255,255,.07); padding: .1em .4em; border-radius: 6px; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 20px; }
+  .muted { color: var(--muted); }
+  section { padding: 88px 0; }
+  .eyebrow { color: var(--green); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: .8rem; margin-bottom: .6em; }
+
+  /* Nav */
+  .nav { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(12px); background: rgba(15,26,19,.78); border-bottom: 1px solid rgba(255,255,255,.06); }
+  .nav .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-family: "Space Grotesk", sans-serif; font-weight: 700; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .brand:hover { text-decoration: none; }
+  .nav-links { display: flex; gap: 22px; margin-left: auto; }
+  .nav-links a { color: var(--muted); font-size: .95rem; }
+  .nav-links a:hover { color: var(--text); text-decoration: none; }
+  .nav .btn { padding: 9px 16px; font-size: .9rem; }
+  @media (max-width: 860px) { .nav-links { display: none; } .nav .btn { margin-left: auto; } }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 12px; font-weight: 600; border: 1px solid transparent; transition: transform .15s ease, background .15s ease, border-color .15s; }
+  .btn:hover { text-decoration: none; transform: translateY(-1px); }
+  .btn-primary { background: var(--amber); color: #1d1405; box-shadow: 0 8px 24px rgba(243,183,74,.25); }
+  .btn-primary:hover { background: var(--amber-2); }
+  .btn-ghost { color: var(--text); border-color: var(--line); background: rgba(255,255,255,.03); }
+  .btn-ghost:hover { border-color: #46664f; }
+  .btn svg { width: 20px; height: 20px; }
+
+  /* Hero */
+  .hero {
+    position: relative; overflow: hidden; padding: 72px 0 96px;
+    background:
+      radial-gradient(1000px 500px at 85% -10%, rgba(124,195,95,.18), transparent 60%),
+      radial-gradient(800px 500px at -10% 110%, rgba(243,183,74,.12), transparent 60%),
+      var(--bg);
+  }
+  .hero::after { /* sleepers */
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 26px; opacity: .35;
+    background:
+      linear-gradient(#5b4a36, #5b4a36) 0 7px / 100% 3px no-repeat,
+      linear-gradient(#5b4a36, #5b4a36) 0 17px / 100% 3px no-repeat,
+      repeating-linear-gradient(90deg, #3a2e22 0 14px, transparent 14px 34px);
+  }
+  .hero-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 56px; align-items: center; }
+  .hero h1 { font-size: clamp(2.4rem, 5.4vw, 4rem); letter-spacing: -.02em; }
+  .hero h1 .accent { color: var(--amber); }
+  .lead { font-size: 1.15rem; color: var(--muted); max-width: 34em; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 18px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: .9rem; }
+  .meta span::before { content: "●"; color: var(--green); margin-right: 7px; font-size: .7em; vertical-align: middle; }
+  .phone {
+    position: relative; border-radius: 34px; padding: 12px;
+    background: linear-gradient(145deg, #2a2f2c, #0c0f0d);
+    box-shadow: var(--shadow), inset 0 0 0 1px rgba(255,255,255,.08);
+    transform: perspective(1400px) rotateY(-9deg) rotateX(3deg);
+    transition: transform .6s ease;
+  }
+  .phone:hover { transform: perspective(1400px) rotateY(-3deg) rotateX(1deg); }
+  .phone img { border-radius: 24px; aspect-ratio: 2712 / 1220; object-fit: cover; width: 100%; }
+  .phone::before { /* camera */
+    content: ""; position: absolute; left: 22px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%;
+    background: #050605; box-shadow: 0 0 0 2px #1a1e1b; z-index: 2;
+  }
+  @media (max-width: 960px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 40px; }
+    .phone { transform: none; }
+  }
+
+  /* Notice */
+  .notice { margin-top: -40px; position: relative; z-index: 3; }
+  .notice .box {
+    display: flex; gap: 18px; align-items: flex-start; padding: 22px 26px; border-radius: var(--radius);
+    background: linear-gradient(180deg, #2a2412, #201c0f); border: 1px solid #5a4a20; box-shadow: var(--shadow);
+  }
+  .notice .ico { font-size: 1.6rem; line-height: 1; }
+  .notice p { margin: 0; color: #f3e6c5; }
+  .notice strong { color: var(--amber-2); }
+
+  /* Features */
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 36px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+  .card .em { font-size: 1.6rem; margin-bottom: 10px; display: block; }
+  .card p { color: var(--muted); margin: 0; }
+  @media (max-width: 900px) { .features { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .features { grid-template-columns: 1fr; } }
+
+  /* Stats strip */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin-top: 40px; }
+  .stat { background: var(--bg-2); padding: 22px; text-align: center; }
+  .stat b { display: block; font-family: "Space Grotesk", sans-serif; font-size: 1.8rem; color: var(--amber); }
+  .stat span { color: var(--muted); font-size: .9rem; }
+  @media (max-width: 700px) { .stats { grid-template-columns: 1fr 1fr; } }
+
+  /* Gallery */
+  .gallery-sec { background: var(--bg-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 32px; }
+  .shot { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; cursor: zoom-in; }
+  .shot img { aspect-ratio: 2712 / 1220; object-fit: cover; width: 100%; transition: transform .35s ease; }
+  .shot:hover img { transform: scale(1.03); }
+  .shot figcaption { padding: 10px 14px; font-size: .9rem; color: var(--muted); }
+  .shot.wide { grid-column: span 2; }
+  @media (max-width: 800px) { .gallery { grid-template-columns: 1fr; } .shot.wide { grid-column: auto; } }
+
+  /* Steps */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 36px; counter-reset: step; }
+  .step { position: relative; padding: 28px 24px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  .step::before {
+    counter-increment: step; content: counter(step);
+    position: absolute; top: -18px; left: 24px; width: 36px; height: 36px; border-radius: 50%;
+    display: grid; place-items: center; font-family: "Space Grotesk", sans-serif; font-weight: 700;
+    background: var(--amber); color: #1d1405;
+  }
+  .step p { color: var(--muted); margin: 0; }
+  @media (max-width: 860px) { .steps { grid-template-columns: 1fr; gap: 30px; } }
+
+  details.src { margin-top: 26px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 4px 20px; }
+  details.src + details.src { margin-top: 10px; }
+  details.src summary { cursor: pointer; padding: 14px 0; font-weight: 600; }
+  details.src[open] summary { border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  pre { background: #0b130e; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; overflow-x: auto; font: .85rem/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; color: #cfe3cc; }
+
+  /* Controls table */
+  .controls { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .controls th, .controls td { text-align: left; padding: 14px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .controls tr:last-child td { border-bottom: 0; }
+  .controls th { background: var(--panel-2); font-family: "Space Grotesk", sans-serif; font-weight: 500; color: var(--muted); font-size: .85rem; text-transform: uppercase; letter-spacing: .08em; }
+  .gesture { white-space: nowrap; font-weight: 600; color: var(--amber-2); }
+  @media (max-width: 640px) { .controls th:first-child, .controls td:first-child { display: none; } .gesture { white-space: normal; } }
+
+  /* Two column */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+  @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+  .req { list-style: none; padding: 0; margin: 20px 0 0; }
+  .req li { display: flex; justify-content: space-between; gap: 18px; padding: 14px 0; border-bottom: 1px dashed var(--line); }
+  .req li span:first-child { color: var(--muted); }
+  .req li span:last-child { text-align: right; font-weight: 500; }
+
+  .verify { margin-top: 22px; padding: 18px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); font-size: .9rem; }
+  .verify code { word-break: break-all; }
+  .copy { margin-left: 6px; font: inherit; font-size: .8rem; color: var(--amber-2); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 2px 8px; cursor: pointer; }
+
+  /* FAQ */
+  .faq { margin-top: 28px; }
+  .faq details { border-bottom: 1px solid var(--line); }
+  .faq summary { cursor: pointer; list-style: none; padding: 20px 36px 20px 0; position: relative; font-weight: 600; font-size: 1.05rem; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; position: absolute; right: 6px; top: 16px; font-size: 1.5rem; color: var(--amber); transition: transform .2s; }
+  .faq details[open] summary::after { transform: rotate(45deg); }
+  .faq details p { color: var(--muted); padding-bottom: 12px; }
+
+  /* Final CTA */
+  .final { text-align: center; background: radial-gradient(700px 300px at 50% 0%, rgba(243,183,74,.14), transparent 70%), var(--bg-2); border-top: 1px solid var(--line); }
+  .final .cta { justify-content: center; }
+
+  footer { padding: 40px 0 56px; color: var(--muted); font-size: .88rem; border-top: 1px solid var(--line); }
+  footer .cols { display: flex; flex-wrap: wrap; gap: 24px 48px; justify-content: space-between; }
+  footer p { margin: 0 0 .6em; max-width: 46em; }
+
+  /* Lightbox */
+  .lightbox { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 24px; background: rgba(5,8,6,.92); cursor: zoom-out; }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-height: 92vh; width: auto; border-radius: 12px; box-shadow: var(--shadow); }
+
+  .reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+    .phone, .phone:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="img/icon-192.png" alt="" width="30" height="30">Locomotion for Android</a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#screenshots">Screenshots</a>
+      <a href="#install">Install</a>
+      <a href="#controls">Controls</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/monizb/locomotion-android">GitHub</a>
+    </nav>
+    <a class="btn btn-primary" href="https://github.com/monizb/locomotion-android/releases/latest">Download APK</a>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Unofficial Android port of OpenLoco</div>
+      <h1>Chris Sawyer's <span class="accent">Locomotion</span>, on your phone.</h1>
+      <p class="lead">The classic transport tycoon, running <strong>natively</strong> on Android: no emulator, no streaming. Build railways, roads and airports, run trains and grow an empire, now with proper touch controls.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/monizb/locomotion-android/releases/download/v26.09-android.1/locomotion-android-26.09-android.1.apk">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
+          Download APK <span style="font-weight:500;opacity:.75">· 24 MB</span>
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/monizb/locomotion-android">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"/></svg>
+          Source on GitHub
+        </a>
+      </div>
+      <div class="meta"><span>Free &amp; open source (MIT)</span><span>Android 7.0+</span><span>arm64</span><span>v26.09-android.1</span></div>
+    </div>
+    <div class="phone reveal">
+      <img src="img/title.webp" width="1356" height="610" alt="Chris Sawyer's Locomotion title screen running on an Android phone" fetchpriority="high">
+    </div>
+  </div>
+</section>
+
+<div class="wrap notice">
+  <div class="box">
+    <div class="ico" aria-hidden="true">🎟️</div>
+    <p><strong>Bring your own ticket.</strong> The app is free, but it uses the graphics, sounds and scenarios from <em>your own copy</em> of Chris Sawyer's Locomotion, which are not included. It's inexpensive on <a href="https://store.steampowered.com/app/356430/">Steam</a> and <a href="https://www.gog.com/game/chris_sawyers_locomotion">GOG</a>; the app imports the files on first launch.</p>
+  </div>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <div class="eyebrow">Built for touch</div>
+    <h2>The full game, made for a phone</h2>
+    <p class="muted" style="max-width:44em">Based on <a href="https://github.com/OpenLoco/OpenLoco">OpenLoco</a>, the open-source re-implementation of Locomotion, compiled for Android and reworked for fingers instead of a mouse.</p>
+    <div class="features">
+      <div class="card reveal"><span class="em">⚡</span><h3>Native arm64</h3><p>The real engine compiled with the Android NDK. No emulation layer, just the game at its full 40 updates per second.</p></div>
+      <div class="card reveal"><span class="em">🤏</span><h3>Smooth pinch-to-zoom</h3><p>The map scales under your fingers and settles on the nearest zoom level. Two fingers pan, one finger scrolls.</p></div>
+      <div class="card reveal"><span class="em">👆</span><h3>Long-press = right-click</h3><p>Hold for 0.4 s to cancel, remove or open context actions, with a buzz and a visual ring so you know it fired.</p></div>
+      <div class="card reveal"><span class="em">📱</span><h3>Phone-sized interface</h3><p>The UI scales to your screen, toolbars stay clear of rounded corners, and tiny buttons get bigger touch targets.</p></div>
+      <div class="card reveal"><span class="em">💾</span><h3>Autosave on switch</h3><p>Leave the app for a call or a message and the game saves first, so Android closing it in the background won't cost you progress.</p></div>
+      <div class="card reveal"><span class="em">⌨️</span><h3>Back button &amp; keyboard</h3><p>Back closes windows and cancels tools. The on-screen keyboard appears for company and save names.</p></div>
+    </div>
+    <div class="stats reveal">
+      <div class="stat"><b>40 fps</b><span>steady on a 2025 phone</span></div>
+      <div class="stat"><b>24 MB</b><span>APK download</span></div>
+      <div class="stat"><b>0</b><span>emulators involved</span></div>
+      <div class="stat"><b>100%</b><span>open source</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="screenshots" class="gallery-sec">
+  <div class="wrap">
+    <div class="eyebrow">Screenshots</div>
+    <h2>Captured on a real phone</h2>
+    <p class="muted">Motorola edge 60 pro, Android 17. Tap any image to enlarge.</p>
+    <div class="gallery">
+      <figure class="shot wide reveal" data-full="img/gameplay.webp"><img src="img/gameplay-sm.webp" width="680" height="306" loading="lazy" alt="A railway line and Boulder Bay station built on Android"><figcaption>Railway and station on the Boulder Breakers scenario</figcaption></figure>
+      <figure class="shot reveal" data-full="img/construction.webp"><img src="img/construction-sm.webp" width="680" height="306" loading="lazy" alt="Railway track construction window on a phone"><figcaption>Track construction, all by touch</figcaption></figure>
+      <figure class="shot reveal" data-full="img/build-trains.webp"><img src="img/build-trains-sm.webp" width="680" height="306" loading="lazy" alt="Build Trains window with locomotives and carriages"><figcaption>Buying a locomotive and carriages</figcaption></figure>
+      <figure class="shot reveal" data-full="img/scenarios.webp"><img src="img/scenarios-sm.webp" width="680" height="306" loading="lazy" alt="Scenario selection screen"><figcaption>All the original scenarios</figcaption></figure>
+      <figure class="shot reveal" data-full="img/load-game.webp"><img src="img/load-game-sm.webp" width="680" height="306" loading="lazy" alt="Load Game window listing a saved game"><figcaption>Save and load anywhere</figcaption></figure>
+      <figure class="shot wide reveal" data-full="img/import.webp"><img src="img/import-sm.webp" width="680" height="304" loading="lazy" alt="First launch screen asking for the Locomotion folder"><figcaption>First launch: pick your Locomotion folder</figcaption></figure>
+      <figure class="shot reveal" data-full="img/title.webp"><img src="img/title-sm.webp" width="680" height="306" loading="lazy" alt="Locomotion title screen on Android"><figcaption>Full screen, edge to edge</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="eyebrow">Get started</div>
+    <h2>Up and running in three steps</h2>
+    <div class="steps">
+      <div class="step reveal"><h3>Get the game files</h3><p>Install Chris Sawyer's Locomotion from Steam or GOG, then copy its folder (the one with <code>Data</code>, <code>ObjData</code> and <code>Scenarios</code>) to your phone, e.g. into <code>Download</code>.</p></div>
+      <div class="step reveal"><h3>Install the APK</h3><p><a href="https://github.com/monizb/locomotion-android/releases/latest">Download it</a> on your phone and open it. Allow "install unknown apps" if asked; if Play Protect warns, choose <em>Install anyway</em>.</p></div>
+      <div class="step reveal"><h3>Import &amp; play</h3><p>Open <strong>OpenLoco</strong>, tap <em>Select Locomotion folder</em> and pick the folder. About 20 seconds later you're at the title screen.</p></div>
+    </div>
+
+    <details class="src">
+      <summary>Steam on Windows</summary>
+      <p class="muted">Install the game from your Steam library. The folder is usually <code>C:\Program Files (x86)\Steam\steamapps\common\Locomotion</code>.</p>
+    </details>
+    <details class="src">
+      <summary>Steam on macOS or Linux (Windows-only game: use SteamCMD)</summary>
+<pre>mkdir -p ~/steamcmd &amp;&amp; curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_osx.tar.gz | tar zxf - -C ~/steamcmd
+~/steamcmd/steamcmd.sh +@sSteamCmdForcePlatformType windows +force_install_dir ~/Games/Locomotion \
+  +login YOUR_STEAM_USERNAME +app_update 356430 validate +quit</pre>
+      <p class="muted">Enter your password and Steam Guard code when asked. If SteamCMD stops right after updating itself, run it again. On Linux use <code>steamcmd_linux.tar.gz</code>.</p>
+    </details>
+    <details class="src">
+      <summary>GOG</summary>
+      <p class="muted">On Windows, run the installer (usually <code>C:\GOG Games\Chris Sawyer's Locomotion</code>). On macOS or Linux, unpack the offline installer without running it:</p>
+<pre>brew install innoextract   # or: sudo apt install innoextract
+innoextract -d ~/Games/Locomotion setup_chris_sawyers_locomotion_*.exe</pre>
+    </details>
+  </div>
+</section>
+
+<section id="controls" class="gallery-sec">
+  <div class="wrap split">
+    <div>
+      <div class="eyebrow">Touch controls</div>
+      <h2>A mouse game, rethought for fingers</h2>
+      <p class="muted">Locomotion was built around left-click, right-click and right-drag. Every one of them has a natural gesture. A Bluetooth mouse, keyboard or gamepad still works too.</p>
+      <p class="muted">Want more of the map on screen? Change the size under <strong>Options → Display → Scale</strong>.</p>
+    </div>
+    <table class="controls">
+      <thead><tr><th>Where</th><th>Gesture</th><th>Does</th></tr></thead>
+      <tbody>
+        <tr><td>Map</td><td class="gesture">Tap</td><td>Select, build, place</td></tr>
+        <tr><td>Map</td><td class="gesture">Long-press</td><td>Right-click: cancel, remove, more</td></tr>
+        <tr><td>Map</td><td class="gesture">Drag</td><td>Scroll (or drag the active build tool)</td></tr>
+        <tr><td>Anywhere</td><td class="gesture">Pinch</td><td>Smooth zoom in and out</td></tr>
+        <tr><td>Anywhere</td><td class="gesture">Two-finger drag / tap</td><td>Scroll / right-click</td></tr>
+        <tr><td>Lists</td><td class="gesture">Drag ↕ / drag ↔</td><td>Scroll / drag and drop</td></tr>
+        <tr><td>Phone</td><td class="gesture">Back button</td><td>Close window, cancel tool, back to title</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="requirements">
+  <div class="wrap split">
+    <div>
+      <div class="eyebrow">Requirements</div>
+      <h2>Runs on almost any modern phone</h2>
+      <ul class="req">
+        <li><span>Android</span><span>7.0 (API 24) or newer</span></li>
+        <li><span>Processor</span><span>64-bit ARM (arm64-v8a)</span></li>
+        <li><span>Storage</span><span>~35 MB app + ~510 MB game files</span></li>
+        <li><span>Game</span><span>Your copy of Chris Sawyer's Locomotion</span></li>
+      </ul>
+    </div>
+    <div>
+      <div class="eyebrow">Verify your download</div>
+      <h2>Built in the open</h2>
+      <p class="muted">Every line of code is on GitHub, and releases are built from tagged commits. Check the file you downloaded:</p>
+      <div class="verify">
+        <div style="margin-bottom:10px"><span class="muted">APK SHA-256</span><button class="copy" data-copy="3619c9cd1ec00f3d12d9ed9b1ef2a57eb4fc5d68fd47d7ce5c37fd3fe1ba27d6">copy</button><br><code>3619c9cd1ec00f3d12d9ed9b1ef2a57eb4fc5d68fd47d7ce5c37fd3fe1ba27d6</code></div>
+        <div><span class="muted">Signing certificate SHA-256</span><br><code>56:84:7D:93:6B:CF:AE:37:F4:9D:F7:D6:CA:CE:9D:76:F9:FF:F0:8B:B2:87:54:E6:54:8D:7F:4B:28:DB:DF:72</code></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="gallery-sec">
+  <div class="wrap" style="max-width:860px">
+    <div class="eyebrow">FAQ</div>
+    <h2>Questions</h2>
+    <div class="faq">
+      <details><summary>Wasn't Locomotion on the Play Store before?</summary><p>An official mobile version was released years ago but is no longer available there. This project is different: an unofficial, open-source port of OpenLoco, which plays like the original PC game with touch controls added.</p></details>
+      <details><summary>Is it free? Does it include the game?</summary><p>The app is free and MIT-licensed. It does not include Locomotion's graphics, sounds, music or scenarios; you need your own copy from Steam or GOG. Please don't ask for or share the game files.</p></details>
+      <details><summary>Is this official?</summary><p>No. It's fan-made and not affiliated with Chris Sawyer, Atari or the OpenLoco team. All credit for the engine goes to the <a href="https://github.com/OpenLoco/OpenLoco/blob/master/CONTRIBUTORS.md">OpenLoco contributors</a>; this project adds the Android app and touch controls.</p></details>
+      <details><summary>Can I continue my PC saves?</summary><p>Yes. Copy your <code>.SV5</code> files to <code>Android/data/io.openloco.android/files/save/</code> on the phone and use Load Game.</p></details>
+      <details><summary>Why does Play Protect warn me?</summary><p>The APK comes from GitHub rather than the Play Store, so Android doesn't recognise the developer. You can compare the checksum above with the one in the release notes, or build it yourself from source.</p></details>
+      <details><summary>iPhone? x86 / Chromebook?</summary><p>Android only for now, and only 64-bit ARM builds are published (almost every current phone and tablet). An x86_64 build is on the roadmap.</p></details>
+      <details><summary>Something doesn't work</summary><p>Please <a href="https://github.com/monizb/locomotion-android/issues">open an issue</a> with your phone model, Android version and what happened.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <h2>All aboard.</h2>
+    <p class="muted">Download the APK, import your game, and start building.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/monizb/locomotion-android/releases/latest">Download the latest APK</a>
+      <a class="btn btn-ghost" href="https://github.com/monizb/locomotion-android#build-from-source">Build from source</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap cols">
+    <div>
+      <p><strong style="color:var(--text)">Locomotion for Android</strong>: an unofficial Android port of <a href="https://github.com/OpenLoco/OpenLoco">OpenLoco</a>. MIT License.</p>
+      <p>Chris Sawyer's Locomotion is a trademark of its respective owners. This project is not affiliated with Chris Sawyer, Atari or the OpenLoco team, and contains none of the original game's assets.</p>
+    </div>
+    <div>
+      <p><a href="https://github.com/monizb/locomotion-android">GitHub</a> · <a href="https://github.com/monizb/locomotion-android/releases">Releases</a> · <a href="https://github.com/monizb/locomotion-android/blob/main/THIRD_PARTY_NOTICES.md">Licenses</a> · <a href="https://github.com/monizb/locomotion-android/issues">Report a bug</a></p>
+    </div>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot"><img alt=""></div>
+
+<script>
+  // Lightbox
+  const lb = document.getElementById('lightbox');
+  const lbImg = lb.querySelector('img');
+  document.querySelectorAll('.shot').forEach(fig => {
+    fig.tabIndex = 0;
+    const open = () => { lbImg.src = fig.dataset.full; lbImg.alt = fig.querySelector('img').alt; lb.classList.add('open'); };
+    fig.addEventListener('click', open);
+    fig.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
+  const close = () => lb.classList.remove('open');
+  lb.addEventListener('click', close);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+
+  // Copy checksum
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'copied'; setTimeout(() => b.textContent = 'copy', 1500); } catch (e) {}
+  }));
+
+  // Reveal on scroll
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: .12 });
+    document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  } else {
+    document.querySelectorAll('.reveal').forEach(el => el.classList.add('in'));
+  }
+</script>
+</body>
+</html>

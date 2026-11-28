@@ -14,6 +14,7 @@
 ![Locomotion running on an Android phone: title screen](docs/screenshots/title.png)
 
 **[⬇️ Download the APK](https://github.com/monizb/locomotion-android/releases/latest)** ·
+[🌐 Website](https://monizb.github.io/locomotion-android/) ·
 [How to install](#install-the-apk) ·
 [Get the game files](#get-the-original-game-files) ·
 [Touch controls](#touch-controls) ·
