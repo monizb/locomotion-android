@@ -1,4 +1,4 @@
-# OpenLoco for Android (work in progress)
+# OpenLoco for Android
 
 A native arm64-v8a Android port of OpenLoco: no emulation, no Wine/Box64.
 Android-specific code lives in `android/` and in small `#ifdef __ANDROID__` blocks so it can be upstreamed.
@@ -12,11 +12,11 @@ Android-specific code lives in `android/` and in small `#ifdef __ANDROID__` bloc
 | Phase | State |
 |---|---|
 | 0. Native macOS baseline build | ✅ Builds (arm64, vcpkg static), 43/43 unit tests pass, runs with Steam game data to the main menu. |
-| 1. Android toolchain & dependencies | ✅ All deps build via vcpkg (arm64-android, API 24, static libc++); `libmain.so` links (≈11 MB stripped) exporting `SDL_main` + SDL JNI. Not yet run on a device. |
+| 1. Android toolchain & dependencies | ✅ All deps build via vcpkg (arm64-android, API 24, static libc++); `libmain.so` links (≈9 MB stripped) exporting `SDL_main` + SDL JNI. |
 | 2. Android app shell (Gradle) | ✅ Debug APK builds with one command; runs on a motorola edge 60 pro (Android 17): main menu, new game, fullscreen landscape, audio, tap = click, background/resume, autosave on background. |
 | 3. Game data import (SAF) | ✅ First-launch import screen; folder picked with the system picker is copied into app storage (tested: 640 files / 506 MB in 21 s, then straight into the game). |
-| 4. Touch controls & UI | ✅ Gesture layer, auto UI scale (2.5x on a 1220px-tall phone), back button, soft keyboard. Tap, drag-pan, long-press, back and keyboard verified on device; pinch / two-finger gestures need a hands-on check. |
-| 5. On-device testing | ⏳ Not started |
+| 4. Touch controls & UI | ✅ Gesture layer, smooth pinch zoom, auto UI scale (2.75x on a 1220 px tall phone), toolbars kept clear of rounded corners, enlarged touch targets, back button, soft keyboard. Two-finger gestures were checked by hand only. |
+| 5. On-device testing | ✅ New scenario, track + station, train bought, save, app killed, reopened, save loaded intact. 40 fps (the game's fixed update rate) at ~0.9 CPU core; 33-41 fps while panning. |
 
 ## Prerequisites (macOS, Apple Silicon)
 
@@ -115,24 +115,44 @@ emulation is switched off there so each touch is handled once):
 
 | Where | Gesture | Result |
 |---|---|---|
-| Buttons, title bars, scrollbars | press / drag / release | left mouse button |
-| Lists (scrollviews with a scrollbar) | tap / drag / long-press | click / scroll / right click |
+| Buttons, title bars, scrollbars | press / drag / release | left mouse button; taps within 12 UI px of a button snap to it |
+| Lists (scrollviews with a scrollbar) | tap / vertical drag / sideways drag / long-press | click / scroll / drag and drop / right click |
 | Map, no tool | tap / long-press (0.4 s) / drag | click / right click / pan |
 | Map, tool active | tap / long-press / drag | click / right click / left-drag |
-| Anywhere | pinch / two-finger drag / two-finger tap | zoom / pan / right click |
-| Back button | | close error → cancel tool → close dropdown → close topmost dialog → quit-to-title (or quit) prompt |
+| Anywhere | pinch / two-finger drag / two-finger tap | smooth zoom / pan / right click |
+| Back button | | close error → cancel tool → close dropdown → close topmost dialog → quit-to-title prompt (nothing on the title screen) |
 
-- Long-press gives a short vibration and a shrinking-ring indicator drawn on top of the frame.
-- UI scale defaults to "auto" on Android: the largest multiple of 0.25 not above the display density
-  that keeps at least 480 logical pixels of height. Changeable in Options as usual.
-- The soft keyboard is shown while a text box has focus (name prompts, save filename, search
-  boxes); the focused window is moved up above the keyboard. Tapping the window re-opens a keyboard
-  that was dismissed with back.
-- Back: `OpenLocoActivity` forwards the activity-level back (needed while SDL's text field has
-  focus) to the game; the press that dismisses the keyboard is ignored.
+- Pinch scales the last frame under the fingers (UI windows drawn on top unscaled), changes the
+  game's zoom level each time the ratio passes 2x / 0.5x, and settles on the nearest level on release.
+- Long-press gives a short vibration and a shrinking-ring indicator.
+- UI scale defaults to "auto" on Android: the largest 0.25 step not above the display density that
+  keeps 412 logical px of height (the tallest fixed window). Changing it in Options makes it fixed.
+- The map is drawn full screen; the top toolbar and the panels / title buttons docked to the screen
+  edges keep clear of the rounded corners (`WindowInsets.getRoundedCorner`, via JNI →
+  `Ui::getSafeInsets`, all zero on other platforms).
+- The soft keyboard is shown while a text box has focus; the focused window is moved above it.
+- Hover events are not sent for touch (a finger doesn't hover; with `toolbarAutoMenu` they reopened
+  toolbar menus).
+- `OpenLocoActivity` is `singleTask` and forwards the activity-level back press to the game.
 - While touch is the active input, `Ui::getCursorPos/setCursorPos/setRelativeMouseMode` use the
-  game's cursor instead of SDL's (there is no SDL mouse behind a touch; warping it to 0,0 broke
-  right clicks and zoom-to-cursor). A real mouse switches back to normal behaviour.
+  game's cursor (there is no SDL mouse behind a touch). A real mouse switches back.
+
+## Phase 5: device test results (motorola edge 60 pro, Android 17)
+
+| Check | Result |
+|---|---|
+| Cold start → title screen | ~25 s first launch after install (object scan), seconds afterwards |
+| New scenario (Boulder Breakers), name company with soft keyboard | ✅ |
+| Build railway track and a station | ✅ (toolbar → construction window → tap map) |
+| Buy a train (Build Trains window, locomotive + carriage) | ✅ |
+| Save (File → Save, keyboard for the name) | ✅ |
+| Kill the app, reopen, Load Game | ✅ track, station, train and money as saved |
+| Background (Home / Recents) and return | ✅ same process, autosave written once |
+| Frame rate | 40 fps steady = the game's fixed 40 Hz update rate; 33-41 fps while panning |
+| CPU / memory | ~0.55-1.0 core, ~200-300 MB RSS |
+
+The software renderer is not a bottleneck on this phone, so no rendering changes were made. Setting
+`showFPS: true` in `openloco.yml` shows the counter.
 
 ## Supplying the Locomotion files
 
@@ -197,24 +217,22 @@ On first run with data, `objects could not be found`, `scores.dat could not be f
 
 ## Known issues
 
-- Tapping a toolbar button that has a dropdown (e.g. landscaping) opens the dropdown and also
-  activates its first tool; the dropdown stays open until tapped elsewhere. This seems to be the
-  game's own dropdown logic, but it has not been compared with a mouse click on desktop.
-- The soft keyboard height is not known to SDL; windows are lifted to the top 38% of the screen.
-- Installs that already have a config file from before Phase 4 keep `scale_factor: 1`; set it in
-  Options (or clear app data).
-- Pinch / two-finger pan / two-finger tap could not be automated with `adb input` (single pointer)
-  and need a hands-on check.
-- `TileManagerTest.DefragmentTilePeriodicCompactsTilePointerBackward` crashed once (SIGBUS) in ~25
-  macOS test runs; unrelated to the Android changes, looks like an intermittent upstream test.
-- If the game files are deleted while the native game is already running (or `OpenLocoActivity` is
-  started directly), the native "Unable to automatically detect" dialog still appears and the game
-  exits, because SDL3 cannot show a folder picker on Android. Launching from the icon goes through
-  the import screen.
-- Files the game writes under `Android/data/.../files` (saves, logs, config) cannot be read with
-  `adb pull` or `run-as` on Android 17: the storage FUSE layer gives them mode 0660 / app group
-  regardless of umask. Files pushed with adb are fine. Needs an in-app export (SAF) later.
-- LTO disabled on Android (CMake's IPO check uses `-fuse-ld=gold`).
+- **Train placement by touch is fiddly:** windows such as the trains list cover most of a phone
+  screen at 2.75x, so placing a vehicle on track can need closing windows first.
+- The soft keyboard height is not known to SDL; the focused window is lifted to the top 38% of the
+  screen.
+- Installs whose config was written before Phase 4 keep `scale_factor: 1`; change it in Options or
+  clear app data (`scale_factor: 0` = automatic).
+- If the game files disappear while the game is running (or `OpenLocoActivity` is started directly),
+  the native "Unable to automatically detect" dialog appears and the game exits; SDL3 cannot show a
+  folder picker on Android. Launching from the icon goes through the import screen.
+- Saves, logs and config written by the game under `Android/data/.../files` cannot be read with
+  `adb pull` or `run-as` on Android 17 (the storage layer gives them app-only permissions). Files
+  pushed with adb are fine. An in-app "export saves" option is needed.
+- LTO is disabled on Android (CMake's IPO check uses `-fuse-ld=gold`, which the NDK no longer has).
+- `TileManagerTest.DefragmentTilePeriodicCompactsTilePointerBackward` crashed once (SIGBUS) in ~30
+  macOS test runs; it is unrelated to the Android changes and looks like an intermittent upstream
+  test.
 
 ## TODO
 
@@ -224,5 +242,9 @@ On first run with data, `objects could not be found`, `scores.dat could not be f
 - [x] Phase 3: SAF import screen
 - [ ] "Re-import game files" option (currently: clear app data)
 - [x] Phase 4: touch controls, UI scale, keyboard, back button
-- [ ] Phase 5: full play test on device, performance
-- [ ] Export saves via SAF
+- [x] Phase 5: full play test on device, performance
+- [ ] Export / import saves via SAF
+- [ ] Release signing config and a release APK / AAB
+- [ ] x86_64 ABI for the emulator (add to the triplets and `abiFilters`)
+- [ ] Re-enable LTO with lld
+- [ ] Upstream: split into PRs (build, platform layer, touch input, Android shell)
