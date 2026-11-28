@@ -13,6 +13,19 @@ def vcpkgRoot = file(
         ?: System.getenv('VCPKG_ROOT')
         ?: new File(repoRoot, '../vcpkg').path).canonicalFile
 
+// Release signing: a properties file kept OUTSIDE the repository (storeFile, storePassword,
+// keyAlias, keyPassword). Default: <repo>/../release-signing/keystore.properties; override with
+// -Popenloco.signingProperties=/path or OPENLOCO_SIGNING_PROPERTIES. Without it, release APKs are
+// left unsigned.
+def signingPropsFile = file(
+    project.findProperty('openloco.signingProperties')
+        ?: System.getenv('OPENLOCO_SIGNING_PROPERTIES')
+        ?: new File(repoRoot, '../release-signing/keystore.properties').path)
+def signingProps = new Properties()
+if (signingPropsFile.isFile()) {
+    signingPropsFile.withInputStream { signingProps.load(it) }
+}
+
 android {
     namespace = 'io.openloco.android'
     compileSdk = 36
@@ -23,7 +36,7 @@ android {
         minSdk = 24
         targetSdk = 36
         versionCode = 1
-        versionName = '26.09-android'
+        versionName = '26.09-android.1'
 
         ndk {
             abiFilters 'arm64-v8a'
@@ -43,6 +56,17 @@ android {
         }
     }
 
+    signingConfigs {
+        release {
+            if (signingProps['storeFile']) {
+                storeFile file(signingProps['storeFile'])
+                storePassword signingProps['storePassword']
+                keyAlias signingProps['keyAlias']
+                keyPassword signingProps['keyPassword']
+            }
+        }
+    }
+
     buildTypes {
         debug {
             externalNativeBuild {
@@ -55,6 +79,9 @@ android {
         }
         release {
             minifyEnabled false
+            if (signingProps['storeFile']) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
@@ -128,10 +155,16 @@ def downloadObjects = tasks.register('downloadOpenLocoObjects') {
 
 def prepareAssets = tasks.register('prepareOpenLocoAssets', Sync) {
     dependsOn downloadObjects
-    into layout.buildDirectory.dir('generated/openloco-assets/data')
-    from(new File(repoRoot, 'data'))
+    into layout.buildDirectory.dir('generated/openloco-assets')
+    from(new File(repoRoot, 'data')) {
+        into 'data'
+    }
     from({ zipTree(objectsZip.get().asFile) }) {
-        into 'objects'
+        into 'data/objects'
+    }
+    // License texts of everything bundled in the APK (shipped as assets/licenses/*.txt).
+    from(new File(repoRoot, 'android/licenses')) {
+        into 'licenses'
     }
 }
 

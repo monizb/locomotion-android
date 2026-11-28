@@ -1,178 +1,267 @@
-# OpenLoco
-An open source re-implementation of Chris Sawyer's Locomotion. A construction and management simulation video game that simulates running a transport company.
+<div align="center">
+
+# Locomotion for Android
+
+### Play Chris Sawyer's Locomotion natively on Android phones and tablets: an unofficial Android port of OpenLoco
+
+[![Platform](https://img.shields.io/badge/platform-Android%207.0%2B-3DDC84?logo=android&logoColor=white)](#requirements)
+[![ABI](https://img.shields.io/badge/ABI-arm64--v8a-blue)](#requirements)
+[![Engine](https://img.shields.io/badge/engine-OpenLoco%20v26.09-orange)](https://github.com/OpenLoco/OpenLoco)
+[![SDL](https://img.shields.io/badge/SDL-3.4-lightgrey)](https://libsdl.org)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Download APK](https://img.shields.io/github/v/release/monizb/locomotion-android?label=download%20APK&logo=android)](https://github.com/monizb/locomotion-android/releases/latest)
+
+![Locomotion running on an Android phone: title screen](docs/screenshots/title.png)
+
+**[⬇️ Download the APK](https://github.com/monizb/locomotion-android/releases/latest)** ·
+[How to install](#install-the-apk) ·
+[Get the game files](#get-the-original-game-files) ·
+[Touch controls](#touch-controls) ·
+[FAQ](#faq) ·
+[Build from source](#build-from-source)
+
+</div>
 
 ---
 
-![](https://user-images.githubusercontent.com/604665/55420349-1a2aea00-5577-11e9-87da-78fe5cdb09e1.png)
+**Locomotion for Android** brings the classic 2004 transport tycoon game *Chris Sawyer's Locomotion*
+to Android as a **native arm64 app**: no emulator, no Wine, no Box64, no streaming. It is built on
+[**OpenLoco**](https://github.com/OpenLoco/OpenLoco), the open-source C++ re-implementation of
+Locomotion, compiled for Android with full **touch controls**, **pinch-to-zoom**, a **phone-sized
+UI** and **autosave when you leave the app**.
 
-# Contents
-- 1 - [Introduction](#1-introduction)
-- 2 - [Downloading the game (pre-built)](#2-downloading-the-game-pre-built)
-- 3 - [Contributing](#3-contributing)
-- 4 - [Compiling the game](#4-compiling-the-game)
-  - 4.1 - [Building prerequisites](#41-building-prerequisites)
-  - 4.2 - [Compiling and running](#42-compiling-and-running)
-- 5 - [Licence](#5-licence)
-- 6 - [More information](#6-more-information)
+Build railways, roads, tram lines, airports and docks; buy trains, buses, trucks, ships and aircraft;
+connect towns and industries and grow your transport empire, now on your phone.
 
----
+> **You need your own copy of the original game.** Like OpenLoco on PC, this app uses the graphics,
+> sounds and scenarios of *Chris Sawyer's Locomotion*, which are **not included**. It's inexpensive on
+> [Steam](https://store.steampowered.com/app/356430/) and
+> [GOG](https://www.gog.com/game/chris_sawyers_locomotion). The app imports the files from your copy
+> on first launch.
 
-### Build Status
-|             | Windows / Linux / MacOS | Download |
-|-------------|-----------------|----------|
-| **master**  | ![CI](https://github.com/OpenLoco/OpenLoco/workflows/CI/badge.svg) | [![GitHub release](https://img.shields.io/github/release/OpenLoco/OpenLoco.svg)](https://github.com/OpenLoco/OpenLoco/releases) |
+## Screenshots
 
-### Chat
+| | |
+|---|---|
+| ![Building a railway on Android](docs/screenshots/gameplay.png) | ![Railway construction window with touch controls](docs/screenshots/construction.png) |
+| *Railway and station on the Boulder Breakers scenario* | *Track construction, built entirely by touch* |
+| ![Build Trains window on a phone](docs/screenshots/build-trains.png) | ![Scenario selection](docs/screenshots/scenarios.png) |
+| *Buying a locomotive and carriages* | *All original scenarios* |
+| ![First launch: import your Locomotion files](docs/screenshots/import.png) | ![Loading a saved game](docs/screenshots/load-game.png) |
+| *First launch: pick your Locomotion folder* | *Save and load games* |
 
-Feel free to join our Discord server to talk about developing the game, or for help getting it to run.
+## Features
 
-[![Discord](https://img.shields.io/discord/689445672390361176)](https://discord.gg/vEuNRHD)
+- ✅ **Native Android (arm64-v8a)**: the real OpenLoco engine compiled with the Android NDK, running
+  at the game's full 40 updates per second.
+- ✅ **Touch controls** designed for the game: tap, long-press for right-click, drag to scroll the
+  map, **smooth pinch-to-zoom**, two-finger pan, drag-and-drop in lists.
+- ✅ **Phone-sized interface**: the UI scales automatically to your screen density, toolbars stay
+  clear of **rounded screen corners**, and small buttons have enlarged touch targets.
+- ✅ **Android back button**: closes windows, cancels tools, then offers to return to the title.
+- ✅ **On-screen keyboard** pops up for company names, save names and search boxes.
+- ✅ **Autosave when you switch apps**, so Android killing the app in the background won't lose progress.
+- ✅ **Easy setup**: a first-launch screen imports the original game files from any folder using
+  Android's file picker.
+- ✅ **Full screen**, landscape, screen kept awake while you play.
+- ✅ Bluetooth **mouse, keyboard and gamepad** still work.
+- ✅ Everything from OpenLoco v26.09: bug fixes, larger maps, cheats menu, new options and more.
 
+## Requirements
 
-# 1 Introduction
+| | |
+|---|---|
+| Android version | **Android 7.0 (API 24) or newer** (tested on Android 17) |
+| CPU | **64-bit ARM (arm64-v8a)**: practically every phone and tablet from the last ~8 years |
+| Storage | ~35 MB for the app + ~510 MB for your imported game files |
+| Game files | Your own copy of **Chris Sawyer's Locomotion** (Steam or GOG) |
 
-**OpenLoco** is an open-source re-implementation of *Chris Sawyer's Locomotion* (CSL), the spiritual successor to Transport Tycoon. OpenLoco aims to improve the game similar to how [OpenTTD](https://openttd.org) improved *Transport Tycoon*, and [OpenRCT2](https://openrct2.io) improved *RollerCoaster Tycoon*.
+Tested on a Motorola edge 60 pro (Android 17, 2712×1220): steady 40 fps, 33–41 fps while panning
+the map, about one CPU core.
 
-CSL was originally written in x86 assembly, building on top of the RollerCoaster Tycoon 2 engine. However, the engine has changed substantially enough that OpenLoco currently does not share its codebase with OpenRCT2.
+## Install the APK
 
-As of December 2025, we have completed reimplementing the game in C++. It is now our goal to get a solid multiplayer experience working in OpenLoco. It is also our goal to increase the map and vehicle limits. However, until creating a new save format (NSF), we are bound to the limits imposed by the CSL save format (SV5/SC5).
+1. On your phone, open the **[latest release](https://github.com/monizb/locomotion-android/releases/latest)**
+   and download `locomotion-android-<version>.apk`.
+2. Open the downloaded file. If Android asks, allow your browser or file manager to
+   **install unknown apps** (Settings → Apps → Special app access → Install unknown apps).
+3. Tap **Install**. Google Play Protect may warn that the app is from an unknown developer; tap
+   *More details → Install anyway*. The APK is built from the source in this repository.
+4. Open **OpenLoco** from your app drawer and follow the import screen (next section).
 
----
+To check your download, compare its SHA-256 checksum with the one in the release notes. Releases are
+signed with this certificate (SHA-256):
+`56:84:7D:93:6B:CF:AE:37:F4:9D:F7:D6:CA:CE:9D:76:F9:FF:F0:8B:B2:87:54:E6:54:8D:7F:4B:28:DB:DF:72`
 
-# 2 Downloading the game (pre-built)
+## Get the original game files
 
-The latest releases can be [downloaded from GitHub](https://github.com/OpenLoco/OpenLoco/releases). Releases are currently provided for Windows, Linux and MacOS.
-For BSD distributions, we currently do not provide any builds. Please refer to the next section to compile the game manually. For macOS the builds are unsigned and unnotarized. This means that Gatekeeper may block them.
+You need the folder of an installed copy of Locomotion, the one that contains `Data`, `ObjData` and
+`Scenarios` (with `Data/g1.DAT` inside). Pick whichever matches your copy:
 
-Please note that OpenLoco requires the asset files of the original Chris Sawyer's Locomotion to play the game.
-It can be bought at e.g. [Steam](https://store.steampowered.com/app/356430/) or [GOG.com](https://www.gog.com/game/chris_sawyers_locomotion).
+<details>
+<summary><b>Steam on Windows</b></summary>
 
----
+Install Chris Sawyer's Locomotion from your Steam library. The folder is usually
+`C:\Program Files (x86)\Steam\steamapps\common\Locomotion`.
+</details>
 
-# 3 Contributing
+<details>
+<summary><b>Steam on macOS or Linux</b> (the game is Windows-only, so download it with SteamCMD)</summary>
 
-We warmly welcome any contributions to the project, e.g. for C++ code (game implementation, bug fixes, features) or localisation (new translations).
-Please have a look at our [issues for newcomers](https://github.com/OpenLoco/OpenLoco/issues?q=is%3Aopen+label%3A%22good+first+issue%22%2C%22hacktoberfest%22).
-
-For code contributions, please stick to our [code style](https://github.com/OpenLoco/OpenLoco/wiki/Coding-Style).
-You can use `clang-format` to apply these guidelines automatically.
-
----
-
-# 4 Compiling the game
-
-If you would like to contribute code to OpenLoco, please follow the instructions below to get started compiling the game.
-
-If you just want to play the game, you can just [download the latest release](https://github.com/OpenLoco/OpenLoco/releases) from GitHub.
-Releases are provided for Windows (64 & 32-bit) / Linux (64-bit only) / MacOS (arm64 only).
-
-## 4.1 Building prerequisites
-
-The following libraries/dependencies are used:
-- [libpng](http://www.libpng.org/pub/png/libpng.html)
-- [libzip](https://libzip.org)
-- [OpenAL](https://www.openal.org/)
-- [SDL3](https://github.com/libsdl-org/SDL/releases)
-- [yaml-cpp](https://github.com/jbeder/yaml-cpp) (fetched during CMake generation)
-- [fmt](https://github.com/fmtlib/fmt) (fetched during CMake generation)
-- [sfl](https://github.com/slavenf/sfl-library) (fetched during CMake generation)
-- [breakpad](https://github.com/google/breakpad) (only required on Windows)
-- [tbb](https://www.intel.com/content/www/us/en/developer/tools/oneapi/onetbb.html) (only required if using libstdc++)
-- [gtest](https://github.com/google/googletest) (only required for building tests)
-
-### Windows
-- 10 / 11
-- [Visual Studio 2022](https://www.visualstudio.com/vs/community/)
-  - Desktop development with C++ (ensure MFC component is selected)
-  - Dependencies are managed with [vcpkg](https://github.com/Microsoft/vcpkg)
-
-### Linux
-- cmake 3.22+
-- make or ninja
-- If building x86-32 then 32-bit versions of the libraries mentioned above
-- Dependencies can optionally be managed by vcpkg
-
-### MacOS
-- cmake 3.22+
-- make or ninja
-- Libraries mentioned above installed to standard paths using e.g. Homebrew
-- Dependencies can optionally be managed by vcpkg
-
----
-
-## 4.2 Compiling and running
-
-### Windows:
-
-1. Check out the repository. This can be done using [GitHub Desktop](https://desktop.github.com) or [other tools](https://help.github.com/articles/which-remote-url-should-i-use).
-2. With VS 2022 use the "Open a local folder" option to start the project file generation. This may take some time as it downloads dependencies.
-3. After successful generation of the project files open "build/windows/openloco.sln".
-4. Select a config Debug or Release and run Build -> Build Solution.
-4. Run the game from "build/windows/<config>/OpenLoco.exe" or within VS.
-
-Alternatively using CMake use the following commands.
-
-1. Run `cmake --preset windows`
-2. Run `cmake --build --preset windows-release`
-
-### Linux:
-
-The standard CMake build procedure is to install the required libraries, then:
-```
-cmake --preset posix
-cmake --build --preset posix-release
+```bash
+# macOS: Valve's official SteamCMD
+mkdir -p ~/steamcmd && curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_osx.tar.gz | tar zxf - -C ~/steamcmd
+~/steamcmd/steamcmd.sh +@sSteamCmdForcePlatformType windows +force_install_dir ~/Games/Locomotion \
+  +login YOUR_STEAM_USERNAME +app_update 356430 validate +quit
 ```
 
-Note: If building x86-32 installing some packages can be problematic. To work around this, you can use [our Docker images](https://github.com/OpenLoco/openloco-docker-build) for compilation.
-    
-Note: Due to issues with distro yaml-cpp packages, its source release is downloaded during CMake generation.
+Type your Steam password and Steam Guard code when asked. If SteamCMD aborts right after updating
+itself, run the command again. On Linux use `steamcmd_linux.tar.gz` and `steamcmd.sh` the same way.
+</details>
 
-### MacOS
+<details>
+<summary><b>GOG</b></summary>
 
-The standard CMake build procedure is to install the required libraries, then:
+On Windows, run the installer; the folder is usually `C:\GOG Games\Chris Sawyer's Locomotion`.
+On macOS or Linux, unpack the offline installer without running it:
+
+```bash
+brew install innoextract   # or: sudo apt install innoextract
+innoextract -d ~/Games/Locomotion setup_chris_sawyers_locomotion_*.exe
 ```
-cmake --preset posix
-cmake --build --preset posix-release
+</details>
+
+Then **copy the game folder to your phone**, for example into its `Download` folder over USB.
+Only `Data`, `ObjData` and `Scenarios` are needed (about 510 MB).
+
+## First launch: import the game files
+
+1. Open **OpenLoco**. Without game files you'll see *"Original game files required"*.
+2. Tap **Select Locomotion folder** and pick the folder you copied (the one containing `Data`).
+   Picking its parent folder also works.
+3. The app copies the files into its own storage (about 20 seconds) and starts the game. You can
+   delete the copy in `Download` afterwards.
+
+<details>
+<summary>Developer shortcut: push the files with adb</summary>
+
+```bash
+D=/sdcard/Android/data/io.openloco.android/files/locomotion
+adb shell mkdir -p $D
+for d in Data ObjData Scenarios; do adb push "/path/to/Locomotion/$d" $D/; done
+```
+</details>
+
+## Touch controls
+
+| Where | Gesture | Does |
+|---|---|---|
+| Buttons, tabs, title bars | tap / drag | click / move windows |
+| Map | **tap** | select, build, place (left click) |
+| Map | **long-press** (0.4 s, with a buzz) | right click: cancel, remove, context actions |
+| Map | **drag with one finger** | scroll the map (with a build tool active: drag the tool) |
+| Anywhere | **pinch** | smooth zoom in and out |
+| Anywhere | two-finger drag / two-finger tap | scroll / right click |
+| Lists | drag up/down / drag sideways | scroll / drag and drop (e.g. a wagon onto the sell button) |
+| Back button | | close the top window, cancel the current tool, or return to the title |
+
+The UI size can be changed in **Options → Display → Scale**.
+
+## FAQ
+
+<details>
+<summary><b>Is this the official OpenLoco or Locomotion app?</b></summary>
+
+No. This is an **unofficial, fan-made Android port**. It is not affiliated with or endorsed by
+Chris Sawyer, Atari, or the OpenLoco developers. All credit for the engine goes to the
+[OpenLoco contributors](https://github.com/OpenLoco/OpenLoco/blob/master/CONTRIBUTORS.md); this
+repository adds the Android build, app and touch controls.
+</details>
+
+<details>
+<summary><b>Is it free? Does it include the game?</b></summary>
+
+The app is free and open source (MIT). It does **not** include Locomotion's graphics, sounds,
+music or scenarios; you need your own copy of the original game from Steam or GOG. Please don't ask
+for, or share, the game files.
+</details>
+
+<details>
+<summary><b>Can I continue my PC saves?</b></summary>
+
+Yes. Locomotion and OpenLoco `.SV5` saves load as usual. Put them in
+`Android/data/io.openloco.android/files/save/` on the phone (e.g. with `adb push` or a file manager
+that can access that folder) and use **Load Game**.
+</details>
+
+<details>
+<summary><b>Is it on Google Play? iPhone?</b></summary>
+
+Not at the moment: Android only, installed from the APK in
+[Releases](https://github.com/monizb/locomotion-android/releases). There is no iOS version.
+</details>
+
+<details>
+<summary><b>My phone is 32-bit / x86, will it work?</b></summary>
+
+Only 64-bit ARM (arm64-v8a) builds are published for now, which covers almost all current devices.
+x86_64 (for emulators and Chromebooks) is on the roadmap.
+</details>
+
+<details>
+<summary><b>Something doesn't work</b></summary>
+
+Please [open an issue](https://github.com/monizb/locomotion-android/issues) with your phone model,
+Android version and what you did. A log helps a lot:
+`adb logcat -s OpenLoco SDL SDL/APP SDL/ERROR AndroidRuntime`.
+</details>
+
+## Known issues
+
+- Large windows can cover most of a phone screen at the default scale; lower **Options → Scale** if
+  you prefer more map space.
+- Placing a vehicle on track by touch can require closing other windows first.
+- The on-screen keyboard height isn't known to the game, so the focused window moves to a fixed spot
+  above it.
+- Saves written by the app can't be copied off the phone with `adb pull` on Android 13+; an in-app
+  export is planned.
+
+## Roadmap
+
+- [ ] Export / import saves from the app
+- [ ] x86_64 build (emulators, Chromebooks)
+- [ ] Gamepad-friendly cursor
+- [ ] Upstream the Android support to OpenLoco
+
+## Build from source
+
+Everything is in this repository: the OpenLoco engine plus the Android app in [`android/`](android/).
+On macOS with the Android SDK, NDK 30 and vcpkg:
+
+```bash
+android/build.sh             # debug APK
+android/build.sh --install   # build, install on a connected phone and launch
 ```
 
-Note: Only arm64 builds have been tested.
+The full guide, covering prerequisites, how the port works, where files live on the device and all
+known issues, is in **[ANDROID.md](ANDROID.md)**. The original OpenLoco README is in
+[docs/OPENLOCO_README.md](docs/OPENLOCO_README.md).
+
+## Credits and licenses
+
+- **[OpenLoco](https://github.com/OpenLoco/OpenLoco)**: the open-source re-implementation of
+  Chris Sawyer's Locomotion. MIT License.
+- **[OpenGraphics](https://github.com/OpenLoco/OpenGraphics)**: free replacement objects. MIT License.
+- **Android port** (`android/`, touch input and Android platform code): MIT License, same as OpenLoco.
+- Bundled libraries: SDL 3 (zlib), OpenAL Soft (LGPL-2.1), libpng, zlib, yaml-cpp (MIT), {fmt} (MIT),
+  sfl (zlib). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); the full texts ship inside the app
+  under `assets/licenses/`.
+
+*Chris Sawyer's Locomotion* is a trademark of its respective owners. This project is not affiliated
+with Chris Sawyer, Atari or the OpenLoco team, and contains none of the original game's assets.
 
 ---
 
-## 4.3 Code quality tooling
-
-### clang-format
-
-Formatting is enforced in CI using `clang-format` and the repository's `.clang-format`. To check
-your changes locally:
-
-```
-scripts/check-code-formatting.sh
-```
-
-### clang-tidy
-
-`clang-tidy` checks are configured in `.clang-tidy`. Diagnostics fail CI, so only add checks once
-the codebase is clean of them.
-
-Running clang-tidy needs a compilation database. It is produced automatically by Makefile and Ninja
-generators (the project sets `CMAKE_EXPORT_COMPILE_COMMANDS`); with the Visual Studio generator
-configure a Ninja build directory instead. Once `compile_commands.json` exists, run:
-
-```
-find src -name '*.cpp' -exec clang-tidy -p build --quiet {} +
-```
-
-Use `--fix` to apply suggested fixes.
-
----
-
-# 5 Licence
-**OpenLoco** is licensed under the MIT License.
-
----
-
-# 6 More information
-- [GitHub](https://github.com/OpenLoco/OpenLoco)
-- [TT-Forums](https://www.tt-forums.net)
-- [Locomotion subreddit](https://www.reddit.com/r/locomotion/)
+<sub>Keywords: Chris Sawyer's Locomotion Android, Locomotion APK, OpenLoco Android, OpenLoco APK,
+Locomotion mobile, transport tycoon game for Android, railway tycoon Android, train simulation
+Android, native port, arm64.</sub>

@@ -100,6 +100,18 @@ still compile native code as `RelWithDebInfo`: the software renderer is unplayab
   config (SDL event watch on `SDL_EVENT_WILL_ENTER_BACKGROUND`; handling it in the event loop does
   not work because SDL blocks the game thread inside rendering).
 
+### Release APK
+
+```bash
+android/build.sh --release   # -> android/app/build/outputs/apk/release/app-release.apk
+```
+
+Signed with the key described by a properties file kept **outside** the repository
+(`../release-signing/keystore.properties` next to the repo, or `-Popenloco.signingProperties=...` /
+`OPENLOCO_SIGNING_PROPERTIES`) containing `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
+Without it the release APK is left unsigned. Keep the keystore backed up: updates must be signed with
+the same key. License texts of all bundled components are packaged as `assets/licenses/`.
+
 ### Where things live on the device
 
 | What | Path |
